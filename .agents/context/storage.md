@@ -24,8 +24,8 @@ Two classes, and the distinction matters for backups:
 
 gaia has the same `local-path` class on its own `scsi1` (30G), holding the
 Postgres data (`pg-1`, 15Gi), its dumps (`pg-backups`, 10Gi), Authentik's
-`/data` (1Gi) and Omni's state (`omni-data`, 2Gi: etcd + sqlite, not backed
-up yet).
+`/data` (1Gi) and Omni's state (`omni-data`, 2Gi: etcd + sqlite) and its
+snapshots (`omni-backups`, 2Gi).
 
 The local-path disk is selected in `infra/elysium/omni/patches/local-path.yaml`.
 Talos reports these disks' transport as **virtio** (the `virtio-scsi-single`
@@ -65,14 +65,16 @@ shows the volume's state.
 |------|-----|------|
 | Postgres (gaia) | CronJob `pg-dump`: `pg_dumpall` over TLS to PVC `pg-backups` (daily 7, weekly 4, monthly 12) | 02:00 Europe/Lisbon |
 | Postgres → Hades | CronJob `pg-upload`: SFTP mirror to `/odin/k8s-backups/gaia-postgres` (skips while Hades is off) | hourly :30 |
+| Omni (gaia) | sidecar `backup` in the omni pod: `etcdctl snapshot save` + sqlite `VACUUM INTO`, one tarball to PVC `omni-backups` (daily 7, weekly 4, monthly 6) | daily after 02:30 UTC |
+| Omni → Hades | CronJob `omni-upload`: SFTP mirror to `/odin/k8s-backups/gaia-omni` | hourly :45 |
 | Immich library | Hades `photos-mirror` pulls apollo `/mnt/immich` → `/odin/photos` | boot + 03:00 (needs Hades up) |
 | `odin/photos` | sanoid snapshots 7d/4w/6m | sanoid.timer |
 | Forgejo | `forgejo dump` CronJob to its PVC | 03:30 |
 
 **Hades SFTP drop** (`infra/olympus/hosts/README.md`): ZFS `odin/k8s-backups`
-(200G quota), one chrooted SFTP-only user per client. Clients: `gaia-postgres`.
-The client's private key lives only in its cluster Secret (gaia:
-`postgres/pg-backup-ssh`, key `id_ed25519`). After a rebuild, generate a new
+(200G quota), one chrooted SFTP-only user per client. Clients: `gaia-postgres`,
+`gaia-omni`. The client's private key lives only in its cluster Secret (gaia:
+`postgres/pg-backup-ssh`, `omni/omni-backup-ssh`, key `id_ed25519`). After a rebuild, generate a new
 key, re-run `k8s-backup-client.sh <client> <pubkey>` on Hades, and recreate
 the Secret; nothing needs restoring.
 
@@ -80,5 +82,11 @@ the Secret; nothing needs restoring.
 into a fresh instance with `vchord.so` preloaded. The only expected error is
 `role "postgres" already exists`. Verified 2026-11-24: all databases, roles and
 extensions identical to live.
+
+**Restore (Omni):** the tarball holds `etcd.db` (snapshot) and `omni.db`. With
+Omni stopped: `etcdutl snapshot restore etcd.db --data-dir <PVC>/etcd` (etcd
+**3.7**, as embedded in Omni; 3.6 rejects the schema), copy `omni.db` to
+`<PVC>/sqlite/`, start Omni with the same `omni-asc` key. Verified 2026-11-29:
+697 keys restored (698 live), sqlite `integrity_check` ok.
 
 Targets and plan: `overmind memory get homelab/backup-strategy.md`.

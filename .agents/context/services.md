@@ -102,7 +102,8 @@ for the SideroLink interface), image `ghcr.io/siderolabs/omni`, PVC
 - **Auth:** Authentik OIDC, application `omni` (Secret `omni-oidc`).
 - **Secrets:** `omni-asc` (etcd encryption key), `omni-oidc`, `omni-tls`, all
   from the gaia secrets archive.
-- **Backup:** none yet (see known issues).
+- **Backup:** daily snapshot sidecar + hourly SFTP upload to Hades (see
+  storage.md). The sidecar installs `etcdctl`/`sqlite3` with `apk` at start.
 
 ## Inside K8s (elysium, Talos v1.14.0 / k8s v1.37.0 — 4 nodes)
 

@@ -1,0 +1,53 @@
+# One Vault ClusterIssuer for every gaia certificate. Vault role `issuer` on
+# auth/kubernetes-gaia is bound to SA cert-manager/vault-issuer with audience
+# vault://vault (infra/vault/k8s-auth-bootstrap.sh gaia).
+# pki_cert_manager: RSA keys only, max TTL 30 days, so Certificates never set
+# duration/renewBefore.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: vault
+spec:
+  vault:
+    server: https://vault.bgalhardo.internal
+    caBundleSecretRef:   # read from cert-manager's namespace
+      name: root-ca
+      key: ca.crt
+    path: pki_cert_manager/sign/internal
+    auth:
+      kubernetes:
+        mountPath: /v1/auth/kubernetes-gaia
+        role: issuer
+        serviceAccountRef:
+          name: vault-issuer
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-issuer
+  namespace: cert-manager
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vault-issuer-token-creator
+  namespace: cert-manager
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts/token"]
+    resourceNames: ["vault-issuer"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cert-manager-vault-issuer-token
+  namespace: cert-manager
+subjects:
+  - kind: ServiceAccount
+    name: cert-manager
+    namespace: cert-manager
+roleRef:
+  kind: Role
+  name: vault-issuer-token-creator
+  apiGroup: rbac.authorization.k8s.io

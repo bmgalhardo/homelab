@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Secret `authentik` (secret_key, pg_pass) is created by hand, never in git:
+# see infra/gaia/README.md.
+resources:
+  - namespace.yaml
+  - authentik.yaml
+  - certificate.yaml
+  # gateway.yaml: listed at cutover, once the authentik VM is off (both would claim .174)
+
+secretGenerator:
+  - name: root-ca
+    namespace: authentik
+    files:
+      - ca.crt=../../../../infra/ca/root-ca.crt
+    options:
+      disableNameSuffixHash: true

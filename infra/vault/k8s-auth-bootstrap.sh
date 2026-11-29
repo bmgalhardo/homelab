@@ -11,8 +11,8 @@
 set -euo pipefail
 
 case "${1:-}" in
-  elysium) K8S_HOST="https://192.168.1.180:6443" MOUNT=kubernetes ISSUER_NS=system ;;
-  gaia)    K8S_HOST="https://192.168.1.172:6443" MOUNT=kubernetes-gaia ISSUER_NS=postgres ;;
+  elysium) K8S_HOST="https://192.168.1.180:6443" MOUNT=kubernetes ISSUER_NS=system ISSUER_SA=default AUDIENCE= ;;
+  gaia)    K8S_HOST="https://192.168.1.172:6443" MOUNT=kubernetes-gaia ISSUER_NS=cert-manager ISSUER_SA=vault-issuer AUDIENCE=vault://vault ;;
   *) sed -n '2,9p' "$0" >&2; exit 1 ;;
 esac
 CLUSTER=$1
@@ -31,8 +31,8 @@ vault write "auth/$MOUNT/config" \
   token_reviewer_jwt="$REVIEWER_JWT" \
   disable_iss_validation=true
 
-# --- cert-manager: Issuer "vault" in $ISSUER_NS (elysium: 20-infra-wiring/issuer-vault.yaml,
-#     gaia: 30-apps/postgres/issuer-vault.yaml) ---
+# --- cert-manager: elysium Issuer "vault" in system (20-infra-wiring/issuer-vault.yaml);
+#     gaia ClusterIssuer "vault", SA cert-manager/vault-issuer (20-infra-wiring/cluster-issuer-vault.yaml) ---
 vault policy write cert_manager - <<'EOF'
 path "pki_cert_manager/sign/internal" {
   capabilities = ["create", "update"]
@@ -44,8 +44,9 @@ path "pki_cert_manager/cert/ca" {
 EOF
 
 vault write "auth/$MOUNT/role/issuer" \
-  bound_service_account_names=default \
+  bound_service_account_names="$ISSUER_SA" \
   bound_service_account_namespaces="$ISSUER_NS" \
+  audience="$AUDIENCE" \
   policies=cert_manager \
   ttl=20m
 

@@ -4,3 +4,12 @@ kind: Kustomization
 resources:
   - ../../shared/rbac-claude.yaml
   - metallb-config.yaml
+  - cluster-issuer-vault.yaml
+
+secretGenerator:
+  - name: root-ca
+    namespace: cert-manager
+    files:
+      - ca.crt=../../../infra/ca/root-ca.crt
+    options:
+      disableNameSuffixHash: true

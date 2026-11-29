@@ -9,7 +9,7 @@ spec:
     labels:
       cnpg.io/reload: ""
   issuerRef:
-    kind: Issuer
+    kind: ClusterIssuer
     name: vault
   commonName: postgres.bgalhardo.internal
   dnsNames:

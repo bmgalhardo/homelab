@@ -6,7 +6,10 @@ resources:
   - metallb.yaml
   - cert-manager.yaml
   - cloudnative-pg.yaml
+  - nginx-gateway-fabric.yaml
   - vault-auth.yaml
+  # Gateway API CRDs: v1.6.1, the version NGF 2.7.0 bundles (same as elysium)
+  - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.1/standard-install.yaml
   - https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.37/deploy/local-path-storage.yaml
 
 patches:

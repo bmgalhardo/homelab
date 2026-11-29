@@ -15,8 +15,8 @@
 - **K8s integration:** one kubernetes auth mount per cluster, configured via
   `infra/vault/k8s-auth-bootstrap.sh <cluster>` (idempotent, safe to re-run):
   `auth/kubernetes` for elysium (cert-manager + `vault-secrets-operator`),
-  `auth/kubernetes-gaia` for gaia (cert-manager only, role `issuer` with
-  audience `vault://postgres/vault`).
+  `auth/kubernetes-gaia` for gaia (cert-manager only: role `issuer`, bound to
+  SA `cert-manager/vault-issuer` of the ClusterIssuer `vault`, audience `vault://vault`).
   Vault is NOT in-cluster, so `auth/kubernetes/config` needs an explicit
   `token_reviewer_jwt` from the `vault-auth` SA, and `vault write` replaces
   the whole config object — any hand-edit that omits it silently breaks

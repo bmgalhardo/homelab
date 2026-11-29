@@ -51,7 +51,7 @@ Bitwarden), in Hades `/odin/backup/gaia/`. Keep a second copy off Hades.
 |---|---|
 | `talos-secrets.yaml` | Talos cluster secrets (`talosctl gen secrets`) |
 | `k8s/vault-unseal.yaml` | `vault/vault-unseal` |
-| `k8s/authentik-secret-key.yaml` | `authentik/authentik-secret-key` |
+| `k8s/authentik.yaml` | `authentik/authentik` (`secret_key`, `pg_pass`) |
 | `k8s/omni-asc.yaml` | `omni/omni-asc` (Omni etcd encryption key) |
 | `k8s/omni-oidc.yaml` | `omni/omni-oidc` (Authentik client) |
 

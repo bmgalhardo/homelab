@@ -59,19 +59,10 @@ ssh root@192.168.1.199 '
 Verify DNS: `dig +short @192.168.1.199 athena.bgalhardo.internal` → `192.168.1.196`
 (deployed + `lbu commit`'d 2026-09-08).
 
-## HAProxy cert
+## HAProxy
 
-`haproxy.cfg` loads `/etc/haproxy/certs/` for the TLS-termination frontend.
-One cert today: `authentik.bgalhardo.internal.pem` (leaf **+** private key
-concatenated, PEM). Reissue from Vault:
-
-```sh
-vault write -format=json pki_infra/issue/internal \
-  common_name=authentik.bgalhardo.internal ttl=360h > /tmp/a.json
-jq -r '.data.certificate, .data.private_key' /tmp/a.json \
-  > /etc/haproxy/certs/authentik.bgalhardo.internal.pem
-rc-service haproxy restart && lbu commit
-```
+Only the Proxmox SNI passthrough. HAProxy terminates no TLS and holds no
+certs: Authentik moved to the gaia Gateway on 2026-11-29.
 
 ## Rebuild from bare Alpine
 
@@ -80,12 +71,11 @@ rc-service haproxy restart && lbu commit
 2. Copy `repositories` to `/etc/apk/`, `apk update`, then
    `apk add dnsmasq haproxy openssh openssl prometheus-node-exporter` (matches `world`).
 3. Drop `custom.conf`, `haproxy.cfg`, `interfaces` into place.
-4. Issue the HAProxy cert (above).
-5. `rc-update add dnsmasq default; rc-update add haproxy default;
+4. `rc-update add dnsmasq default; rc-update add haproxy default;
    rc-update add sshd default; rc-update add ntpd default;
    rc-update add crond default; rc-update add node-exporter default`
-6. Install `watch-athena` (above).
-7. Start them, then `lbu commit`.
+5. Install `watch-athena` (above).
+6. Start them, then `lbu commit`.
 
 ## Backup
 

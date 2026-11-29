@@ -23,9 +23,7 @@ infra/
 │       │   ├── vault.hcl
 │       │   ├── unsealer.sh
 │       │   └── .env.example    ← names only, real values live in .env on the VM
-│       ├── authentik/
-│       │   ├── docker-compose.yml
-│       │   └── .env.example
+│       ├── authentik/      ← retired VM 103 (stopped); Authentik runs on gaia
 │       ├── postgres/       ← retired VM 201 (stopped); Postgres runs on gaia
 │       └── omni/
 │           └── docker-compose.yml   ← no secrets baked in, none needed
@@ -65,7 +63,6 @@ only works where that workstation's key is in the target's
 
 ```
 ssh root@vault.bgalhardo.internal
-ssh root@authentik.bgalhardo.internal
 ssh root@omni.bgalhardo.internal
 ssh root@192.168.1.196        # athena
 ```
@@ -95,7 +92,6 @@ VM only** — never committed. `.env.example` in each service directory
 in git lists the variable names so it's clear what's needed:
 
 - `vault`: `VAULT_UNSEAL_KEY`
-- `authentik`: `AUTHENTIK_SECRET_KEY`, `PG_PASS`
 - `omni`: none (all config is non-secret CLI flags)
 - `athena` (the logging stack): none in `.env` — uses
   the Vault Agent sidecar (below)

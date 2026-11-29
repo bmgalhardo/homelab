@@ -15,7 +15,7 @@
 | hephaestus | **192.168.1.176** (LXC 106, 2026-10-07) | Hades LXC | Headless Blender worker |
 | omni.bgalhardo.internal | **192.168.1.171** (confirmed 2026-09-08 — ARP/MAC `BC:24:11:BA:BA:F8`) | Apollo VM | Talos/k8s management |
 | vault.bgalhardo.internal | **192.168.1.173** (confirmed 2026-09-08 — ARP/MAC `BC:24:11:08:37:CD`) | Apollo VM | Secrets |
-| authentik.bgalhardo.internal | **192.168.1.174** (confirmed 2026-09-08 — ARP/MAC `BC:24:11:67:A4:00`) | Apollo VM | Identity |
+| authentik.bgalhardo.internal | **192.168.1.174** (gaia MetalLB, pool `core`, Gateway `authentik/authentik`) | gaia | Identity (TLS at the NGF Gateway) |
 | gaia (k8s) | **192.168.1.172** (static in the Talos config, MAC `02:00:00:00:03:00`) `:6443` | Apollo VM 1200 | Single-node Talos, core services |
 | postgres.bgalhardo.internal | **192.168.1.177** (gaia MetalLB, pool `core`, Service `postgres/pg-lb`) | gaia | Database (TLS, root-CA chain) |
 | control-1 (k8s) | **192.168.1.180** (also the Talos CP VIP `:6443`) | Apollo VM | k8s control plane |
@@ -39,8 +39,8 @@
   `address=/.bgalhardo.internal/192.168.1.200` and
   `address=/.bgalhardo.com/192.168.1.201` (→ k8s ingress). Per-host
   `address=/host.bgalhardo.internal/IP` lines override them (dnsmasq
-  longest-match). Explicit records exist for authentik, proxmox (→ .199
-  HAProxy), unifi, omni, vault, athena, postgres, truenas.
+  longest-match). Explicit records exist for proxmox (→ .199
+  HAProxy), authentik (→ .174 gaia), unifi, omni, vault, athena, postgres, truenas.
 - **`apollo` / `hades` / `hermes` have no explicit record** and resolve to
   the `.200` wildcard. Reach them by IP (`.197` / `.198` / `.199`); the
   Proxmox API name is `proxmox.bgalhardo.internal`.
@@ -87,8 +87,8 @@ pki_root (self-signed Root CA, 2025-07-01 → 2035-06-29)
   │                 allows subdomains + wildcards, max_ttl=360d
   │
   └── pki_cert_manager — Second intermediate, separate chain
-                        Used by cert-manager's `vault` Issuers in elysium
-                        and gaia (path pki_cert_manager/sign/internal;
+                        Used by cert-manager: Issuers `vault` in elysium,
+                        ClusterIssuer `vault` in gaia (path pki_cert_manager/sign/internal;
                         RSA keys only, max TTL 30 days — never set
                         `duration`/`renewBefore`).
 ```
@@ -102,7 +102,8 @@ pki_root (self-signed Root CA, 2025-07-01 → 2035-06-29)
   2027-08-15 (360d, the role's current max_ttl).
   | Host | Status |
   |------|--------|
-  | vault, authentik, proxmox, unifi, omni | ✅ Live, full chain verified against root CA |
+  | vault, proxmox, unifi, omni | ✅ Live, full chain verified against root CA |
+  | authentik | Moved to gaia 2026-11-29: cert-manager `pki_cert_manager` leaf, renewed automatically |
   | truenas | Cert issued, not yet installed — host is offline (power-managed) |
   | netboot | Retired — cert revoked in `pki_infra`, service no longer used |
 - **Root CA file:** committed at `infra/ca/root-ca.crt` and distributed from

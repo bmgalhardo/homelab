@@ -46,7 +46,7 @@ shows the volume's state.
 ## VM Storage (Apollo + Hades)
 
 ### Local Proxmox Storage
-- **Purpose:** VMs (vault, authentik, omni, talos nodes, gaia)
+- **Purpose:** VMs (vault, omni, talos nodes, gaia)
 - **Backend:** Proxmox local storage on each node
 - **Capacity:** TODO
 

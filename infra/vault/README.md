@@ -85,6 +85,8 @@ Then copy `vault-agent/` from `infra/athena/` into the service dir and adjust
 
 elysium: `auth/kubernetes`, the `cert_manager` and `vault-secrets-operator`
 policies and roles, and the `vault-ca` Secret the `VaultConnection` trusts.
-gaia: `auth/kubernetes-gaia` with only the cert-manager `issuer` role.
+gaia: `auth/kubernetes-gaia` with only the cert-manager `issuer` role, bound
+to SA `cert-manager/vault-issuer` (the ClusterIssuer `vault`), audience
+`vault://vault`.
 Needs the admin kubeconfig (it reads the `vault-auth` token Secret) and tier 1
 applied. Re-run after a cluster rebuild or a root CA change.

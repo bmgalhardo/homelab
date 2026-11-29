@@ -7,7 +7,7 @@ resources:
   - namespace.yaml
   - authentik.yaml
   - certificate.yaml
-  # gateway.yaml: listed at cutover, once the authentik VM is off (both would claim .174)
+  - gateway.yaml
 
 secretGenerator:
   - name: root-ca

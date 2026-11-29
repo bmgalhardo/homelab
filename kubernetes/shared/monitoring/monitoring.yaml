@@ -69,6 +69,10 @@ spec:
     controller:
       type: deployment
       replicas: 1
+      # One collector, no surge pod: elysium's apollo has no memory headroom
+      # for two.
+      updateStrategy:
+        type: Recreate
     # Chart defaults also grant cluster-wide read on secrets/configmaps.
     rbac:
       rules:

@@ -5,9 +5,11 @@ kind: Kustomization
 #   omni-asc  (omni.asc)                  Omni's etcd encryption key
 #   omni-oidc (client-id, client-secret)  Authentik OAuth2 client `omni`
 #   omni-tls  (tls.crt, tls.key)          pki_infra leaf for omni.bgalhardo.internal
+#   omni-backup-ssh (id_ed25519)          SFTP key for gaia-omni@hades
 resources:
   - namespace.yaml
   - pvc.yaml
+  - backup.yaml
   - omni.yaml
 
 secretGenerator:

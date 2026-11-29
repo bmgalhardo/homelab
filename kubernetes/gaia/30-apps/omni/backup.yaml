@@ -1,0 +1,119 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: omni-backups
+  namespace: omni
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: omni-backup
+  namespace: omni
+data:
+  known_hosts: |
+    192.168.1.198 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBZh8SlNSuxL2cVM8HyvD+IK2U1h+znXSedu16syfSUL
+  # Runs as the `backup` container in the omni pod: the embedded etcd listens
+  # only on 127.0.0.1. Once a day after 02:30 UTC: an etcd snapshot plus an
+  # online sqlite copy, one tarball. Never exits, so a failure cannot make the
+  # pod unready; it logs and retries on the next pass.
+  snapshot.sh: |
+    #!/bin/sh
+    set -u
+    B=/backups
+    tools() {
+      command -v etcdctl >/dev/null && command -v sqlite3 >/dev/null ||
+        apk add --no-cache etcd-ctl sqlite >/dev/null
+    }
+    run() {
+      t=$(date -u +%F) f=$B/daily/omni_daily_$(date -u +%F).tar.gz w=$B/.work
+      mkdir -p $B/daily $B/weekly $B/monthly
+      rm -rf $w && mkdir -p $w &&
+      etcdctl --endpoints=http://127.0.0.1:2379 snapshot save $w/etcd.db >/dev/null &&
+      sqlite3 /_out/sqlite/omni.db "VACUUM INTO '$w/omni.db'" &&
+      tar -C $w -czf $f.partial etcd.db omni.db &&
+      mv $f.partial $f || { echo "backup failed"; rm -rf $w $f.partial; return 1; }
+      rm -rf $w
+      echo "daily: $f ($(du -h $f | cut -f1))"
+      [ "$(date -u +%u)" = 7 ] && cp $f $B/weekly/omni_weekly_$(date -u +%G-W%V).tar.gz
+      [ "$(date -u +%d)" = 01 ] && cp $f $B/monthly/omni_monthly_$(date -u +%Y-%m).tar.gz
+      find $B/daily -type f -mtime +7 -delete
+      find $B/weekly -type f -mtime +28 -delete
+      find $B/monthly -type f -mtime +180 -delete
+      return 0
+    }
+    while :; do
+      if [ "$(date -u +%H%M)" -ge 0230 ] && [ ! -e $B/daily/omni_daily_$(date -u +%F).tar.gz ]; then
+        tools && run || echo "will retry"
+      fi
+      sleep 600
+    done
+  upload.sh: |
+    #!/bin/sh
+    # Mirror /backups to the SFTP drop on hades; skip quietly while hades is off.
+    set -eu
+    T=gaia-omni@192.168.1.198
+    sftp_() { sftp -q -i /ssh/id_ed25519 -o UserKnownHostsFile=/etc/omni-backup/known_hosts \
+      -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=10 -b - "$T"; }
+    if ! echo pwd | sftp_ >/dev/null 2>&1; then echo "hades unreachable, skipped"; exit 0; fi
+    for d in daily weekly monthly; do
+      [ -d /backups/$d ] || continue
+      remote=$(printf -- '-mkdir %s\nls -1 %s\n' "$d" "$d" | sftp_ | grep -v '^sftp>' | sed 's#.*/##' | sort || true)
+      local_=$(ls -1 /backups/$d | grep -v '\.partial$' | sort || true)
+      batch=""
+      for f in $local_; do
+        echo "$remote" | grep -qx "$f" || batch="${batch}put /backups/$d/$f $d/$f.partial\nrename $d/$f.partial $d/$f\n"
+      done
+      for f in $remote; do
+        echo "$local_" | grep -qx "$f" || batch="${batch}rm $d/$f\n"
+      done
+      [ -n "$batch" ] && printf "$batch" | sftp_ && printf "$batch" | grep -E '^(rename|rm) ' | sed "s#^#$d: #"
+    done
+    echo "in sync"
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: omni-upload
+  namespace: omni
+spec:
+  schedule: "45 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534       # makes the key readable through its group
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: upload
+              image: instrumentisto/rsync-ssh:alpine3.23-r3
+              command: ["sh", "/etc/omni-backup/upload.sh"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: ["ALL"] }
+              resources:
+                requests: { cpu: 10m, memory: 16Mi }
+                limits: { memory: 64Mi }
+              volumeMounts:
+                - { name: backups, mountPath: /backups, readOnly: true }
+                - { name: scripts, mountPath: /etc/omni-backup }
+                - { name: ssh, mountPath: /ssh }
+          volumes:
+            - name: backups
+              persistentVolumeClaim: { claimName: omni-backups }
+            - name: scripts
+              configMap: { name: omni-backup }
+            - name: ssh
+              secret: { secretName: omni-backup-ssh, defaultMode: 0440 }

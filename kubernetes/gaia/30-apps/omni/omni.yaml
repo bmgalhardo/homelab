@@ -92,6 +92,21 @@ spec:
             - { name: tls, mountPath: /tls, readOnly: true }
             - { name: bundle, mountPath: /etc/ssl/certs, readOnly: true }
             - { name: tun, mountPath: /dev/net/tun }
+        # Daily etcd + sqlite snapshot into omni-backups (backup.yaml). Here
+        # because the embedded etcd listens only on 127.0.0.1. No probes: a
+        # failure only logs.
+        - name: backup
+          image: alpine:3.23
+          command: ["sh", "/etc/omni-backup/snapshot.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false   # root: apk installs etcdctl + sqlite3
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: data, mountPath: /_out }
+            - { name: backups, mountPath: /backups }
+            - { name: backup-scripts, mountPath: /etc/omni-backup }
       volumes:
         - name: data
           persistentVolumeClaim: { claimName: omni-data }
@@ -101,6 +116,10 @@ spec:
           secret: { secretName: omni-tls }
         - name: ca
           secret: { secretName: root-ca }
+        - name: backups
+          persistentVolumeClaim: { claimName: omni-backups }
+        - name: backup-scripts
+          configMap: { name: omni-backup }
         - name: bundle
           emptyDir: { sizeLimit: 2Mi }
         - name: tun

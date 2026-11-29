@@ -6,7 +6,7 @@ Authentik, Omni). Standalone Talos, not managed by Omni. Flux reconciles
 
 | | |
 |---|---|
-| VM | `gaia`, VMID 1200, Apollo, 2 cores, 4 GB |
+| VM | `gaia`, VMID 1200, Apollo, 2 cores, 4.5 GB |
 | Disks | `scsi0` 20G system (Talos + EPHEMERAL), `scsi1` 30G `local-path` volume |
 | Node IP | `192.168.1.172` (static, set in the Talos config) |
 | Talos | v1.14.1, Image Factory schematic `talos/schematic.yaml` |

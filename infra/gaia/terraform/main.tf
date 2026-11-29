@@ -10,7 +10,7 @@ module "talos" {
       node           = "apollo"
       mac            = "02:00:00:00:03:00"
       cores          = 2
-      memory         = 4096
+      memory         = 4608
       disk_size      = "20G"
       data_disk_size = "30G"
     }

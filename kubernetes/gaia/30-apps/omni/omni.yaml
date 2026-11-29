@@ -14,6 +14,20 @@ spec:
     spec:
       securityContext:
         seccompProfile: { type: RuntimeDefault }
+      # The image has no CA bundle: build one (public roots + the homelab root
+      # CA) for factory.talos.dev, ghcr.io and Authentik.
+      initContainers:
+        - name: ca-bundle
+          image: alpine:3.23
+          command: ["sh", "-c", "cat /etc/ssl/certs/ca-certificates.crt /ca/ca.crt > /bundle/ca-certificates.crt"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: ca, mountPath: /ca, readOnly: true }
+            - { name: bundle, mountPath: /bundle }
       containers:
         - name: omni
           image: ghcr.io/siderolabs/omni:v1.11.0
@@ -46,8 +60,6 @@ spec:
             - --auth-oidc-scopes=profile
             - --auth-oidc-scopes=email
           env:
-            - name: SSL_CERT_DIR      # the root CA, on top of the image's bundle
-              value: /ca
             - name: OIDC_CLIENT_ID
               valueFrom: { secretKeyRef: { name: omni-oidc, key: client-id } }
             - name: OIDC_CLIENT_SECRET
@@ -78,7 +90,7 @@ spec:
             - { name: data, mountPath: /_out }
             - { name: asc, mountPath: /omni.asc, subPath: omni.asc, readOnly: true }
             - { name: tls, mountPath: /tls, readOnly: true }
-            - { name: ca, mountPath: /ca, readOnly: true }
+            - { name: bundle, mountPath: /etc/ssl/certs, readOnly: true }
             - { name: tun, mountPath: /dev/net/tun }
       volumes:
         - name: data
@@ -89,6 +101,8 @@ spec:
           secret: { secretName: omni-tls }
         - name: ca
           secret: { secretName: root-ca }
+        - name: bundle
+          emptyDir: { sizeLimit: 2Mi }
         - name: tun
           hostPath: { path: /dev/net/tun, type: CharDevice }
 ---

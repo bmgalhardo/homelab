@@ -13,6 +13,10 @@ spec:
     parameters:
       max_connections: "100"
       shared_buffers: 128MB
+    # TLS only over the network (the local socket is unaffected).
+    pg_hba:
+      - hostnossl all all 0.0.0.0/0 reject
+      - hostnossl all all ::/0 reject
 
   managed:
     roles:

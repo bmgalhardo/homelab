@@ -8,8 +8,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - pvc.yaml
-  # omni.yaml: listed at cutover, after the data copy and with the omni VM off
-  # (an empty PVC would start a fresh Omni; both would claim .171)
+  - omni.yaml
 
 secretGenerator:
   - name: root-ca

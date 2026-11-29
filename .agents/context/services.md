@@ -37,7 +37,7 @@ Apollo VM 1200 `gaia` (192.168.1.172), standalone Talos (not in Omni). Built
 with `infra/gaia/` (see its README); Flux reconciles `kubernetes/gaia/` in the
 same three tiers as elysium. Tier 1: cert-manager, MetalLB, CloudNativePG,
 local-path, NGINX Gateway Fabric (class `nginx`), Gateway API CRDs, the
-`vault-auth` reviewer SA. Tier 2: MetalLB pool `core`
+`vault-auth` reviewer SA, monitoring (the shared base, below). Tier 2: MetalLB pool `core`
 (`.171 .173 .174 .177`, `autoAssign: false`, each address pinned by
 annotation) and the ClusterIssuer `vault` used by every gaia certificate. Admin credentials: `infra/gaia/bootstrap.sh creds ARCHIVE`
 from the gaia secrets archive on Hades.
@@ -235,13 +235,27 @@ not yet listed in its kustomization.
 ### Parked, not deployed
 `kubernetes/elysium/30-apps/_parked/`: `gaming`.
 
+## Cluster monitoring (elysium and gaia)
+
+One shared base, `kubernetes/shared/monitoring/`, included from each
+cluster's `10-infra-base`: kube-state-metrics plus an Alloy deployment
+(`config.alloy`) that pushes to athena with `cluster=<name>`. It collects
+cAdvisor, kube-state-metrics, the Flux and cert-manager controllers, every
+pod's logs and the k8s events. The cluster's kustomization patches in the
+Alloy env: `CLUSTER`, `PODS_HTTP` (elysium: DCGM, LiteLLM; gaia: CNPG
+`:9187`) and `PODS_HTTPS` (elysium: vault-secrets-operator), plus elysium's
+`homelab/node: apollo` placement. Both clusters run the same chart versions.
+Talos machine logs go straight to athena `:1516` from each node's machine
+config. The Grafana dashboards under `dashboards/elysium/` filter on
+`cluster="elysium"`.
+
 ## Outside K8s (athena — Pi4, 192.168.1.196)
 
 The athena logging/metrics stack, deliberately off the cluster so it survives a
 k8s outage. Static docker compose at `/root/athena/`, source `infra/athena/`.
 
 - `loki` (3100), `prometheus` (9090, also the remote-write target for
-  elysium), `grafana` (3000, HTTPS), `alloy` (syslog receivers: 1515
+  elysium and gaia), `grafana` (3000, HTTPS), `alloy` (syslog receivers: 1515
   RFC3164 for hermes, 1516 Talos, 1517 raw for the UDM), `node_exporter`,
   `blackbox_exporter`, cAdvisor, `vault-agent`
 - **Vault Agent sidecar** — AppRole auth, renders the Grafana admin creds and

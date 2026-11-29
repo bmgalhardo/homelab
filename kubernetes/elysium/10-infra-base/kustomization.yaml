@@ -9,7 +9,7 @@ resources:
   - cert-manager.yaml
   - vault-secrets-operator.yaml
   - gpu-operator.yaml
-  - monitoring.yaml
+  - ../../shared/monitoring   # metrics + logs to athena
   # Gateway API CRDs: pinned to v1.6.1 — the version NGF 2.7.0 itself bundles/tests against
   - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.1/standard-install.yaml
   # local-path-provisioner: upstream manifest, ConfigMap overridden below
@@ -60,3 +60,24 @@ patches:
       - op: add
         path: /allowVolumeExpansion
         value: true
+  # Monitoring (shared base): this cluster's Alloy env, and both on apollo.
+  - target:
+      kind: HelmRelease
+      name: alloy
+    patch: |
+      - op: add
+        path: /spec/values/controller/nodeSelector
+        value: { homelab/node: apollo }
+      - op: add
+        path: /spec/values/alloy/extraEnv
+        value:
+          - { name: CLUSTER, value: elysium }
+          - { name: PODS_HTTP, value: "gpu-operator;nvidia-dcgm-exporter;metrics;9400|ai;litellm;metrics;4001" }
+          - { name: PODS_HTTPS, value: "vault-secrets-operator;vault-secrets-operator;https;8443" }
+  - target:
+      kind: HelmRelease
+      name: kube-state-metrics
+    patch: |
+      - op: add
+        path: /spec/values/nodeSelector
+        value: { homelab/node: apollo }

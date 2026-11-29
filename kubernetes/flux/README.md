@@ -9,7 +9,7 @@ Only what is **committed** is reconciled.
 kubernetes/
 ├── flux/clusters/<cluster>/  Flux entrypoint: flux-system + one root Kustomization per tier
 ├── shared/                   manifests used by both clusters, included by relative path
-│                             (rbac-claude.yaml)
+│                             (rbac-claude.yaml, monitoring/)
 ├── elysium/
 │   ├── 10-infra-base/        cert-manager, VSO, MetalLB, nginx-gateway-fabric,
 │   │                         Gateway API CRDs, local-path        (HelmReleases + CRDs)
@@ -27,8 +27,11 @@ Moving a tier: move the folder and change its `path:` in
 `flux/clusters/<cluster>/` in the same commit. A path that points at nothing
 makes Flux prune everything the tier owned.
 
-Shared manifests stay identical on both clusters. Platform charts
-(cert-manager, MetalLB, ...) are per cluster, so each upgrades on its own.
+Shared manifests stay identical on both clusters; a cluster only patches
+them from its own kustomization (monitoring: the Alloy env and node
+placement). A shared chart bump reaches both clusters at once. Platform
+charts (cert-manager, MetalLB, ...) are per cluster, so each upgrades on its
+own.
 
 **Which tier does a thing go in?** If tier 1 has to install its API before
 the object can even be applied, it belongs in tier 2. Every custom resource

@@ -1,0 +1,204 @@
+// Shared by elysium and gaia (kubernetes/shared/monitoring). Each cluster
+// sets three env vars on the Alloy HelmRelease:
+//   CLUSTER          the `cluster` label on every series and log line
+//   PODS_HTTP        extra pods to scrape over http, as namespace;app;port-name;port
+//   PODS_HTTPS       pods to scrape over https with the SA token, same form
+//                    (empty: none)
+
+prometheus.remote_write "athena" {
+  endpoint {
+    url = "http://athena.bgalhardo.internal:9090/api/v1/write"
+  }
+  external_labels = { cluster = sys.env("CLUSTER") }
+}
+
+// cAdvisor: per-container CPU / memory / network, from every kubelet
+discovery.kubernetes "nodes" {
+  role = "node"
+}
+
+discovery.relabel "cadvisor" {
+  targets = discovery.kubernetes.nodes.targets
+  rule {
+    target_label = "__metrics_path__"
+    replacement  = "/metrics/cadvisor"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_node_name"]
+    target_label  = "node"
+  }
+}
+
+prometheus.scrape "cadvisor" {
+  job_name          = "cadvisor"
+  targets           = discovery.relabel.cadvisor.output
+  scheme            = "https"
+  bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+  tls_config {
+    insecure_skip_verify = true
+  }
+  scrape_interval = "60s"
+  forward_to      = [prometheus.relabel.cadvisor.receiver]
+}
+
+prometheus.relabel "cadvisor" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "container_(tasks_state|memory_failures_total|blkio_device_usage_total|last_seen|ulimits_soft|file_descriptors|sockets|threads_max|spec_.*)"
+    action        = "drop"
+  }
+  forward_to = [prometheus.remote_write.athena.receiver]
+}
+
+prometheus.scrape "kube_state_metrics" {
+  job_name        = "kube-state-metrics"
+  targets         = [{ "__address__" = "kube-state-metrics.monitoring.svc:8080" }]
+  honor_labels    = true
+  scrape_interval = "60s"
+  forward_to      = [prometheus.remote_write.athena.receiver]
+}
+
+// Pods: Flux and cert-manager controllers on both clusters, plus PODS_HTTP
+discovery.kubernetes "pods" {
+  role = "pod"
+}
+
+discovery.relabel "pods" {
+  targets = discovery.kubernetes.pods.targets
+  rule {
+    source_labels = ["__meta_kubernetes_pod_phase"]
+    regex         = "Pending|Succeeded|Failed"
+    action        = "drop"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_label_app", "__meta_kubernetes_pod_container_port_name", "__meta_kubernetes_pod_container_port_number"]
+    separator     = ";"
+    regex         = "flux-system;.*;http-prom;8080|cert-manager;.*;http-metrics;9402|" + sys.env("PODS_HTTP")
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app", "__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+    separator     = ";"
+    regex         = ";*([^;]+).*"
+    target_label  = "job"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_node_name"]
+    target_label  = "node"
+  }
+}
+
+prometheus.scrape "pods" {
+  targets         = discovery.relabel.pods.output
+  scrape_interval = "60s"
+  forward_to      = [prometheus.remote_write.athena.receiver]
+}
+
+// Pods behind kube-rbac-proxy (e.g. vault-secrets-operator): https + SA token
+discovery.relabel "pods_https" {
+  targets = discovery.kubernetes.pods.targets
+  rule {
+    source_labels = ["__meta_kubernetes_pod_phase"]
+    regex         = "Pending|Succeeded|Failed"
+    action        = "drop"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_label_app_kubernetes_io_name", "__meta_kubernetes_pod_container_port_name", "__meta_kubernetes_pod_container_port_number"]
+    separator     = ";"
+    regex         = sys.env("PODS_HTTPS")
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+    target_label  = "job"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+}
+
+prometheus.scrape "pods_https" {
+  targets           = discovery.relabel.pods_https.output
+  scheme            = "https"
+  bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+  tls_config {
+    insecure_skip_verify = true
+  }
+  scrape_interval = "60s"
+  forward_to      = [prometheus.remote_write.athena.receiver]
+}
+
+// Logs: every container's stdout/stderr and cluster events, via the API
+loki.write "athena" {
+  endpoint {
+    url = "http://athena.bgalhardo.internal:3100/loki/api/v1/push"
+  }
+  external_labels = { cluster = sys.env("CLUSTER") }
+}
+
+discovery.relabel "pod_logs" {
+  targets = discovery.kubernetes.pods.targets
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_node_name"]
+    target_label  = "node"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name", "__meta_kubernetes_pod_label_app"]
+    separator     = ";"
+    regex         = ";*([^;]+).*"
+    target_label  = "app"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "pod-logs"
+  }
+}
+
+loki.source.kubernetes "pods" {
+  targets    = discovery.relabel.pod_logs.output
+  forward_to = [loki.process.pod_logs.receiver]
+}
+
+loki.process "pod_logs" {
+  forward_to = [loki.write.athena.receiver]
+  stage.drop {
+    older_than = "24h"
+  }
+  stage.drop {
+    expression = "failed to get DMI entry"
+  }
+  stage.drop {
+    expression = "Unhandled Error.*/containerLogs/"
+  }
+}
+
+loki.source.kubernetes_events "cluster" {
+  job_name   = "k8s-events"
+  log_format = "logfmt"
+  forward_to = [loki.write.athena.receiver]
+}

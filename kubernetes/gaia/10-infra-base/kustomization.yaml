@@ -8,6 +8,7 @@ resources:
   - cloudnative-pg.yaml
   - nginx-gateway-fabric.yaml
   - vault-auth.yaml
+  - ../../shared/monitoring   # metrics + logs to athena
   # Gateway API CRDs: v1.6.1, the version NGF 2.7.0 bundles (same as elysium)
   - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.1/standard-install.yaml
   - https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.37/deploy/local-path-storage.yaml
@@ -35,3 +36,13 @@ patches:
       - op: add
         path: /allowVolumeExpansion
         value: true
+  # Monitoring (shared base): this cluster's Alloy env.
+  - target:
+      kind: HelmRelease
+      name: alloy
+    patch: |
+      - op: add
+        path: /spec/values/alloy/extraEnv
+        value:
+          - { name: CLUSTER, value: gaia }
+          - { name: PODS_HTTP, value: "postgres;postgresql;metrics;9187" }

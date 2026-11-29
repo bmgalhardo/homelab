@@ -26,19 +26,10 @@
   that CA before it can reach Vault at all. Until it exists the
   `VaultConnection` stays unhealthy and nothing syncs.
 
-Postgres moved to gaia on 2026-11-24 and Authentik on 2026-11-29 (see
-below). VM 201 `postgres` and VM 103 `authentik` are stopped with `onboot 0`.
-They must stay off: each would claim its old address (`.177`, `.174`) next to
-gaia's MetalLB.
-
-### Omni
-- **Location:** Apollo VM (`omni`)
-- **Role:** Talos cluster bootstrap & lifecycle management
-- **HA:** Standalone
-- **Depends on:** None (but manages K8s); auth via Authentik OIDC (application `omni`)
-- **Dependents:** K8s cluster (talos-control, talos-worker)
-- **Compose:** Yes — `infra/olympus/services/omni/`, was always a hand-deployed
-  static file, never templated by Ansible
+Postgres moved to gaia on 2026-11-24, Authentik and Omni on 2026-11-29 (see
+below). VM 201 `postgres`, VM 103 `authentik` and VM 100 `omni` are stopped
+with `onboot 0`. They must stay off: each would claim its old address (`.177`,
+`.174`, `.171`) next to gaia's MetalLB.
 
 ## Inside K8s (gaia, Talos v1.14.1 — single node, core services)
 
@@ -91,6 +82,27 @@ Deployments `authentik-server` and `authentik-worker` (namespace `authentik`,
   outposts.
 - **Backup:** database, through the Postgres backup. `/data` holds only
   uploaded media.
+
+### omni — live 2026-11-29
+Deployment `omni` (namespace `omni`, privileged: NET_ADMIN + `/dev/net/tun`
+for the SideroLink interface), image `ghcr.io/siderolabs/omni`, PVC
+`omni-data` (2Gi, `/_out`: embedded etcd + sqlite). Source
+`kubernetes/gaia/30-apps/omni/`.
+- **Role:** Talos lifecycle for elysium; its k8s proxy serves the
+  `omni-elysium-*` kubeconfigs. Omni down does not stop elysium, only node
+  changes and proxy logins.
+- **Address:** Service `omni`, MetalLB `192.168.1.171`
+  (`omni.bgalhardo.internal`): `:443` UI/API, `:8090` SideroLink API, `:8100`
+  k8s proxy, UDP `:50180` WireGuard. The nodes use the WireGuard-over-gRPC
+  tunnel on `:8090`; the advertised UDP address (`:5018`) is a leftover typo,
+  kept because it is what the nodes were joined with.
+- **TLS:** `omni-tls`, the `pki_infra` leaf from the VM (to 2027-08), made by
+  hand. An init container builds the CA bundle (public roots + root CA): the
+  image ships none, and Omni needs factory.talos.dev, ghcr.io and Authentik.
+- **Auth:** Authentik OIDC, application `omni` (Secret `omni-oidc`).
+- **Secrets:** `omni-asc` (etcd encryption key), `omni-oidc`, `omni-tls`, all
+  from the gaia secrets archive.
+- **Backup:** none yet (see known issues).
 
 ## Inside K8s (elysium, Talos v1.14.0 / k8s v1.37.0 — 4 nodes)
 
@@ -327,7 +339,7 @@ k8s outage. Static docker compose at `/root/athena/`, source `infra/athena/`.
 ```
 Vault (everything depends)
   ├─→ Authentik (auth provider)
-  ├─→ Omni (K8s manager)
+  ├─→ Omni (gaia, K8s manager)
   ├─→ elysium (cert-manager, VSO)
   └─→ gaia (cert-manager → Postgres and Authentik certs)
 

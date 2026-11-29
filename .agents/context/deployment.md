@@ -25,8 +25,7 @@ infra/
 │       │   └── .env.example    ← names only, real values live in .env on the VM
 │       ├── authentik/      ← retired VM 103 (stopped); Authentik runs on gaia
 │       ├── postgres/       ← retired VM 201 (stopped); Postgres runs on gaia
-│       └── omni/
-│           └── docker-compose.yml   ← no secrets baked in, none needed
+│       └── omni/           ← retired VM 100 (stopped); Omni runs on gaia
 ├── athena/                ← athena logging+metrics stack (Pi4 node, not Olympus)
 │   ├── docker-compose.yml ← vault-agent + loki + prometheus + grafana + alloy
 │   ├── vault-agent/       ← agent config + cert/secret templates (node-side only)
@@ -63,7 +62,6 @@ only works where that workstation's key is in the target's
 
 ```
 ssh root@vault.bgalhardo.internal
-ssh root@omni.bgalhardo.internal
 ssh root@192.168.1.196        # athena
 ```
 
@@ -81,9 +79,8 @@ ssh root@<service> "cd /root/<service> && docker compose up -d"
 
 Each VM's actual deployment directory is `/root/<service>/` (e.g.
 `/root/vault/`, `/root/postgres/`) — confirmed 2026-08-21 by pulling the
-live files directly, not assumed from any template. `omni`'s directory
-also has `omni.asc` (its private key) sitting alongside the compose file
-— never commit it (`.gitignore` excludes `infra/**/*.asc`).
+live files directly, not assumed from any template. Never commit an
+`.asc` key (`.gitignore` excludes `infra/**/*.asc`).
 
 ### Secrets
 
@@ -92,7 +89,6 @@ VM only** — never committed. `.env.example` in each service directory
 in git lists the variable names so it's clear what's needed:
 
 - `vault`: `VAULT_UNSEAL_KEY`
-- `omni`: none (all config is non-secret CLI flags)
 - `athena` (the logging stack): none in `.env` — uses
   the Vault Agent sidecar (below)
 

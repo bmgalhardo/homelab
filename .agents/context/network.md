@@ -13,7 +13,7 @@
 | cerberus | **192.168.1.175** (LXC 105, on/off by hand) | Apollo LXC (Debian) | Protect kiosk on Apollo HDMI |
 | daedalus | **192.168.1.170** | Apollo VM 101 | Remote agents (Claude Code) |
 | hephaestus | **192.168.1.176** (LXC 106, 2026-10-07) | Hades LXC | Headless Blender worker |
-| omni.bgalhardo.internal | **192.168.1.171** (confirmed 2026-09-08 — ARP/MAC `BC:24:11:BA:BA:F8`) | Apollo VM | Talos/k8s management |
+| omni.bgalhardo.internal | **192.168.1.171** (gaia MetalLB, pool `core`, Service `omni/omni`) | gaia | Talos/k8s management |
 | vault.bgalhardo.internal | **192.168.1.173** (confirmed 2026-09-08 — ARP/MAC `BC:24:11:08:37:CD`) | Apollo VM | Secrets |
 | authentik.bgalhardo.internal | **192.168.1.174** (gaia MetalLB, pool `core`, Gateway `authentik/authentik`) | gaia | Identity (TLS at the NGF Gateway) |
 | gaia (k8s) | **192.168.1.172** (static in the Talos config, MAC `02:00:00:00:03:00`) `:6443` | Apollo VM 1200 | Single-node Talos, core services |

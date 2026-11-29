@@ -4,9 +4,11 @@
 # the passphrase).
 #
 #   ./secrets.sh unpack FILE DIR   # decrypt FILE into DIR (created, mode 700)
+#   ./secrets.sh refresh DIR       # rewrite DIR/k8s/ from the live gaia Secrets
 #   ./secrets.sh pack DIR          # encrypt DIR, copy to Hades
 #
-# To change a secret: unpack, edit, pack, delete DIR.
+# To change a secret: unpack, edit (or change it in gaia and refresh), pack,
+# delete DIR. refresh uses $KUBECONFIG (default ~/.kube/gaia).
 #
 # Archive layout:
 #   talos-secrets.yaml   talosctl gen secrets (input to talosctl gen config)
@@ -15,6 +17,31 @@
 set -euo pipefail
 
 HADES_DIR=/odin/backup/gaia
+
+# The hand-made Secrets the archive restores: namespace/name.
+SECRETS=(vault/vault-unseal authentik/authentik omni/omni-asc omni/omni-oidc omni/omni-tls)
+# Files from earlier layouts that refresh removes.
+STALE=(authentik-secret-key.yaml)
+
+refresh() {
+  local dir=${1:?dir} s ns name f
+  [ -d "$dir/k8s" ] || { echo "$dir/k8s: not found (unpack first)" >&2; exit 1; }
+  export KUBECONFIG=${KUBECONFIG:-$HOME/.kube/gaia}
+  for s in "${SECRETS[@]}"; do
+    ns=${s%%/*} name=${s#*/} f="$dir/k8s/$name.yaml"
+    # A Namespace + the Secret, without server-set metadata. JSON is valid YAML.
+    kubectl -n "$ns" get secret "$name" -o json | python3 -c '
+import json, sys
+s = json.load(sys.stdin)
+s["metadata"] = {"name": s["metadata"]["name"], "namespace": s["metadata"]["namespace"]}
+ns = {"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": s["metadata"]["namespace"]}}
+json.dump({"apiVersion": "v1", "kind": "List", "items": [ns, s]}, sys.stdout, indent=1)
+' > "$f.new"
+    mv "$f.new" "$f"
+    echo "  $f"
+  done
+  for f in "${STALE[@]}"; do rm -fv "$dir/k8s/$f"; done
+}
 
 pack() {
   local dir=${1:?dir} name out
@@ -40,7 +67,8 @@ unpack() {
 }
 
 case "${1:-}" in
-  pack)   shift; pack "$@" ;;
-  unpack) shift; unpack "$@" ;;
-  *)      sed -n '2,13p' "$0" >&2; exit 1 ;;
+  pack)    shift; pack "$@" ;;
+  refresh) shift; refresh "$@" ;;
+  unpack)  shift; unpack "$@" ;;
+  *)       sed -n '2,15p' "$0" >&2; exit 1 ;;
 esac

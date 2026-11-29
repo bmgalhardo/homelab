@@ -23,7 +23,9 @@ Two classes, and the distinction matters for backups:
   restoring.
 
 gaia has the same `local-path` class on its own `scsi1` (30G), holding the
-Postgres data (`pg-1`, 15Gi) and its dumps (`pg-backups`, 10Gi).
+Postgres data (`pg-1`, 15Gi), its dumps (`pg-backups`, 10Gi), Authentik's
+`/data` (1Gi) and Omni's state (`omni-data`, 2Gi: etcd + sqlite, not backed
+up yet).
 
 The local-path disk is selected in `infra/elysium/omni/patches/local-path.yaml`.
 Talos reports these disks' transport as **virtio** (the `virtio-scsi-single`
@@ -46,7 +48,7 @@ shows the volume's state.
 ## VM Storage (Apollo + Hades)
 
 ### Local Proxmox Storage
-- **Purpose:** VMs (vault, omni, talos nodes, gaia)
+- **Purpose:** VMs (vault, talos nodes, gaia)
 - **Backend:** Proxmox local storage on each node
 - **Capacity:** TODO
 

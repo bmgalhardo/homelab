@@ -54,6 +54,9 @@ Bitwarden), in Hades `/odin/backup/gaia/`. Keep a second copy off Hades.
 | `k8s/authentik.yaml` | `authentik/authentik` (`secret_key`, `pg_pass`) |
 | `k8s/omni-asc.yaml` | `omni/omni-asc` (Omni etcd encryption key) |
 | `k8s/omni-oidc.yaml` | `omni/omni-oidc` (Authentik client) |
+| `k8s/omni-tls.yaml` | `omni/omni-tls` (`pki_infra` leaf for `omni.bgalhardo.internal`) |
 
 `secrets.sh unpack FILE DIR` decrypts it (rebuild, or to change a secret);
-`secrets.sh pack DIR` encrypts a folder and copies it to Hades.
+`secrets.sh refresh DIR` rewrites `DIR/k8s/` from the live gaia Secrets;
+`secrets.sh pack DIR` encrypts a folder and copies it to Hades. After a
+secret changes in gaia: unpack, refresh, pack, delete the folder.

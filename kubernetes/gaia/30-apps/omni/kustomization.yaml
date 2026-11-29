@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Secrets made by hand, never in git (see infra/gaia/README.md):
+#   omni-asc  (omni.asc)                  Omni's etcd encryption key
+#   omni-oidc (client-id, client-secret)  Authentik OAuth2 client `omni`
+#   omni-tls  (tls.crt, tls.key)          pki_infra leaf for omni.bgalhardo.internal
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  # omni.yaml: listed at cutover, after the data copy and with the omni VM off
+  # (an empty PVC would start a fresh Omni; both would claim .171)
+
+secretGenerator:
+  - name: root-ca
+    namespace: omni
+    files:
+      - ca.crt=../../../../infra/ca/root-ca.crt
+    options:
+      disableNameSuffixHash: true

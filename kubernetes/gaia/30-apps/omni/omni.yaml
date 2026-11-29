@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: omni
+  namespace: omni
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: omni }
+  template:
+    metadata:
+      labels: { app: omni }
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: omni
+          image: ghcr.io/siderolabs/omni:v1.11.0
+          args:
+            - --name=omni
+            - --cert=/tls/tls.crt
+            - --key=/tls/tls.key
+            - --machine-api-cert=/tls/tls.crt
+            - --machine-api-key=/tls/tls.key
+            - --private-key-source=file:///omni.asc
+            - --event-sink-port=8091
+            - --bind-addr=0.0.0.0:443
+            - --machine-api-bind-addr=0.0.0.0:8090
+            - --k8s-proxy-bind-addr=0.0.0.0:8100
+            - --advertised-api-url=https://omni.bgalhardo.internal
+            - --advertised-kubernetes-proxy-url=https://omni.bgalhardo.internal:8100
+            - --siderolink-api-advertised-url=https://omni.bgalhardo.internal:8090
+            # As on the VM. The nodes use the WireGuard-over-gRPC tunnel on :8090.
+            - --siderolink-wireguard-advertised-addr=192.168.1.171:5018
+            - --sqlite-storage-path=/_out/sqlite/omni.db
+            - --initial-users=bgalhardo@gmail.com
+            - --eula-accept-name=Bruno Galhardo
+            - --eula-accept-email=bgalhardo@gmail.com
+            - --auth-auth0-enabled=false
+            - --auth-oidc-enabled=true
+            - --auth-oidc-provider-url=https://authentik.bgalhardo.internal/application/o/omni/
+            - --auth-oidc-client-id=$(OIDC_CLIENT_ID)
+            - --auth-oidc-client-secret=$(OIDC_CLIENT_SECRET)
+            - --auth-oidc-scopes=openid
+            - --auth-oidc-scopes=profile
+            - --auth-oidc-scopes=email
+          env:
+            - name: SSL_CERT_DIR      # the root CA, on top of the image's bundle
+              value: /ca
+            - name: OIDC_CLIENT_ID
+              valueFrom: { secretKeyRef: { name: omni-oidc, key: client-id } }
+            - name: OIDC_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: omni-oidc, key: client-secret } }
+          ports:
+            - { name: api, containerPort: 443 }
+            - { name: siderolink, containerPort: 8090 }
+            - { name: k8s-proxy, containerPort: 8100 }
+            - { name: wireguard, containerPort: 50180, protocol: UDP }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { add: ["NET_ADMIN"] }
+          startupProbe:
+            tcpSocket: { port: api }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket: { port: api }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: siderolink }
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { memory: 768Mi }
+          volumeMounts:
+            - { name: data, mountPath: /_out }
+            - { name: asc, mountPath: /omni.asc, subPath: omni.asc, readOnly: true }
+            - { name: tls, mountPath: /tls, readOnly: true }
+            - { name: ca, mountPath: /ca, readOnly: true }
+            - { name: tun, mountPath: /dev/net/tun }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: omni-data }
+        - name: asc
+          secret: { secretName: omni-asc }
+        - name: tls
+          secret: { secretName: omni-tls }
+        - name: ca
+          secret: { secretName: root-ca }
+        - name: tun
+          hostPath: { path: /dev/net/tun, type: CharDevice }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: omni
+  namespace: omni
+  annotations:
+    metallb.io/address-pool: core
+    metallb.io/loadBalancerIPs: 192.168.1.171
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector: { app: omni }
+  ports:
+    - { name: api, port: 443, targetPort: api }
+    - { name: siderolink, port: 8090, targetPort: siderolink }
+    - { name: k8s-proxy, port: 8100, targetPort: k8s-proxy }
+    - { name: wireguard, port: 50180, targetPort: wireguard, protocol: UDP }

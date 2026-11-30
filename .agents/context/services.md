@@ -39,7 +39,8 @@ same three tiers as elysium. Tier 1: cert-manager, MetalLB, CloudNativePG,
 local-path, NGINX Gateway Fabric (class `nginx`), Gateway API CRDs, the
 `vault-auth` reviewer SA, monitoring (the shared base, below). Tier 2: MetalLB pool `core`
 (`.171 .173 .174 .177`, `autoAssign: false`, each address pinned by
-annotation) and the ClusterIssuer `vault` used by every gaia certificate. Admin credentials: `infra/gaia/bootstrap.sh creds ARCHIVE`
+annotation; a Service naming the pool without `loadBalancerIPs` still gets
+any free one) and the ClusterIssuer `vault` used by every gaia certificate. Admin credentials: `infra/gaia/bootstrap.sh creds ARCHIVE`
 from the gaia secrets archive on Hades.
 
 ### postgres — live 2026-11-24

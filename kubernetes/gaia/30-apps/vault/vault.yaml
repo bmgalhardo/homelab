@@ -1,0 +1,115 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vault-data
+  namespace: vault
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vault
+  namespace: vault
+spec:
+  replicas: 1
+  strategy: { type: Recreate }   # raft data on one RWO volume
+  selector:
+    matchLabels: { app: vault }
+  template:
+    metadata:
+      labels: { app: vault }
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100        # vault in the image
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: vault
+          image: hashicorp/vault:2.2.2
+          command: ["vault", "server", "-config=/vault/config/vault.hcl"]
+          env:
+            - { name: SKIP_SETCAP, value: "true" }
+          ports:
+            - { name: https, containerPort: 8200 }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          # Ready = initialised and unsealed (sys/health answers 200 only then).
+          readinessProbe:
+            httpGet: { path: /v1/sys/health, port: https, scheme: HTTPS }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: https }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /vault/data }
+            - { name: config, mountPath: /vault/config }
+            - { name: tls, mountPath: /tls, readOnly: true }
+        # Unseals with the key in Secret vault-unseal whenever Vault is sealed
+        # (every start). Same loop as the VM's unsealer.sh, with the vault CLI.
+        - name: unsealer
+          image: hashicorp/vault:2.2.2
+          command:
+            - sh
+            - -c
+            - |
+              echo "unsealer started"
+              while true; do
+                vault status >/dev/null 2>&1; rc=$?
+                if [ $rc = 2 ]; then
+                  if vault operator unseal "$UNSEAL_KEY" >/dev/null 2>&1; then
+                    echo "$(date -u +%FT%TZ) unsealed"
+                  else
+                    echo "$(date -u +%FT%TZ) unseal failed (not initialised?), retry in 60s"
+                    sleep 60
+                  fi
+                elif [ $rc = 1 ]; then
+                  sleep 10   # vault not up yet
+                fi
+                sleep 10
+              done
+          env:
+            - { name: VAULT_ADDR, value: "http://127.0.0.1:8210" }
+            - name: UNSEAL_KEY
+              valueFrom:
+                secretKeyRef: { name: vault-unseal, key: key }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 5m, memory: 16Mi }
+            limits: { memory: 64Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: vault-data }
+        - name: config
+          configMap: { name: vault-config }
+        - name: tls
+          secret: { secretName: vault-tls }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vault
+  namespace: vault
+  annotations:
+    metallb.io/address-pool: core
+    # 192.168.1.173 is still the Vault VM's address. It goes here at the
+    # cutover, once VM 204 is stopped; until then the Service stays pending.
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector: { app: vault }
+  ports:
+    - { name: https, port: 443, targetPort: https }

@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Secrets made by hand, never in git (see infra/gaia/README.md):
+#   vault-unseal (key)             the Shamir unseal key (1 of 1)
+#   vault-tls (tls.crt, tls.key)   pki_infra leaf for vault.bgalhardo.internal,
+#                                  leaf + intermediate in tls.crt. Hand-issued, not
+#                                  cert-manager: cert-manager's issuer is this Vault.
+resources:
+  - namespace.yaml
+  - vault.yaml
+
+configMapGenerator:
+  - name: vault-config
+    namespace: vault
+    files:
+      - vault.hcl

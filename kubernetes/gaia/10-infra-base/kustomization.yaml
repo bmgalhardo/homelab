@@ -45,4 +45,5 @@ patches:
         path: /spec/values/alloy/extraEnv
         value:
           - { name: CLUSTER, value: gaia }
-          - { name: PODS_HTTP, value: "postgres;postgresql;metrics;9187" }
+          # CNPG pods carry no `app` label
+          - { name: PODS_HTTP, value: "postgres;.*;metrics;9187" }

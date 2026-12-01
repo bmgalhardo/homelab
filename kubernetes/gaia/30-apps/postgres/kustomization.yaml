@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - certificate.yaml
   - cluster.yaml
+  - database-app.yaml
   - service-lb.yaml
   - backup.yaml
 

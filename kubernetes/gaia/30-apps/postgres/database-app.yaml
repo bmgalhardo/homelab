@@ -1,0 +1,13 @@
+# Empty on purpose. CNPG runs its default metrics queries (pg_stat_bgwriter,
+# ...) against the bootstrap database, `app`; without it they fail on every
+# scrape.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: app
+  namespace: postgres
+spec:
+  name: app
+  owner: postgres
+  cluster:
+    name: pg

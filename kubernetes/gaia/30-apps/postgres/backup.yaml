@@ -50,7 +50,10 @@ data:
       for f in $remote; do
         echo "$local_" | grep -qx "$f" || batch="${batch}rm $d/$f\n"
       done
-      [ -n "$batch" ] && printf "$batch" | sftp_ && printf "$batch" | grep -E '^(rename|rm) ' | sed "s#^#$d: #"
+      if [ -n "$batch" ]; then
+        printf "$batch" | sftp_   # a failed put exits non-zero (set -e)
+        printf "$batch" | grep -E '^(rename|rm) ' | sed "s#^#$d: #"
+      fi
     done
     echo "in sync"
 ---

@@ -15,14 +15,17 @@ data:
     set -eu
     B=/pvc/backups
     mkdir -p $B
-    f=$B/forgejo-dump-$(date +%Y%m%d).tar.gz
+    n=forgejo-dump-$(date +%Y%m%d).tar.gz
+    # forgejo dump appends .tar.gz unless the name ends in it, so the
+    # in-progress marker is a prefix.
     forgejo dump --config /var/lib/gitea/custom/conf/app.ini --type tar.gz \
-      --tempdir /tmp/dump --file $f.partial
-    chmod 0640 $f.partial   # group 1000: readable by the upload job, not by all
-    mv $f.partial $f
+      --tempdir /tmp/dump --file $B/partial-$n
+    chmod 0640 $B/partial-$n   # group 1000: readable by the upload job, not by all
+    mv $B/partial-$n $B/$n
+    f=$B/$n
     echo "dump: $f ($(du -h $f | cut -f1))"
     find $B -name 'forgejo-dump-*.tar.gz' -mtime +3 -delete
-    find $B -name '*.partial' -mmin +60 -delete
+    find $B -name 'partial-*' -mmin +60 -delete
   upload.sh: |
     #!/bin/sh
     # Mirror /backups to the SFTP drop on hades; skip quietly while hades is off.
@@ -33,7 +36,7 @@ data:
       -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=10 -b - "$T"; }
     if ! echo pwd | sftp_ >/dev/null 2>&1; then echo "hades unreachable, skipped"; exit 0; fi
     remote=$(printf -- '-mkdir %s\nls -1 %s\n' "$d" "$d" | sftp_ | grep -v '^sftp>' | sed 's#.*/##' | sort || true)
-    local_=$(ls -1 /backups | grep -v '\.partial$' | sort || true)
+    local_=$(ls -1 /backups | grep -v '^partial-' | sort || true)
     batch=""
     for f in $local_; do
       echo "$remote" | grep -qx "$f" || batch="${batch}put /backups/$f $d/$f.partial\nrename $d/$f.partial $d/$f\n"
@@ -41,7 +44,10 @@ data:
     for f in $remote; do
       echo "$local_" | grep -qx "$f" || batch="${batch}rm $d/$f\n"
     done
-    [ -n "$batch" ] && printf "$batch" | sftp_ && printf "$batch" | grep -E '^(rename|rm) '
+    if [ -n "$batch" ]; then
+      printf "$batch" | sftp_   # a failed put exits non-zero (set -e)
+      printf "$batch" | grep -E '^(rename|rm) '
+    fi
     echo "in sync"
 ---
 apiVersion: batch/v1

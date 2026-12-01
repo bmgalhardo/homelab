@@ -69,12 +69,13 @@ shows the volume's state.
 | Omni → Hades | CronJob `omni-upload`: SFTP mirror to `/odin/k8s-backups/gaia-omni` | hourly :45 |
 | Immich library | Hades `photos-mirror` pulls apollo `/mnt/immich` → `/odin/photos` | boot + 03:00 (needs Hades up) |
 | `odin/photos` | sanoid snapshots 7d/4w/6m | sanoid.timer |
-| Forgejo | `forgejo dump` CronJob to its PVC | 03:30 |
+| Forgejo (elysium) | CronJob `forgejo-dump`: `forgejo dump` to `backups/` at the PVC root, outside the dumped tree (keeps 3 days) | 03:30 |
+| Forgejo → Hades | CronJob `forgejo-upload`: SFTP mirror to `/odin/k8s-backups/elysium-forgejo/dumps` | hourly :50 |
 
 **Hades SFTP drop** (`infra/olympus/hosts/README.md`): ZFS `odin/k8s-backups`
 (200G quota), one chrooted SFTP-only user per client. Clients: `gaia-postgres`,
-`gaia-omni`. The client's private key lives only in its cluster Secret (gaia:
-`postgres/pg-backup-ssh`, `omni/omni-backup-ssh`, key `id_ed25519`). After a rebuild, generate a new
+`gaia-omni`, `elysium-forgejo`. The client's private key lives only in its cluster Secret (gaia:
+`postgres/pg-backup-ssh`, `omni/omni-backup-ssh`; elysium: `forgejo/forgejo-backup-ssh`; key `id_ed25519`). After a rebuild, generate a new
 key, re-run `k8s-backup-client.sh <client> <pubkey>` on Hades, and recreate
 the Secret; nothing needs restoring.
 

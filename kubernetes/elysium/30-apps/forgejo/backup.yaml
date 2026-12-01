@@ -1,3 +1,49 @@
+# Dumps go to backups/ at the PVC root, outside /var/lib/gitea (the PVC's
+# data/), which is what `forgejo dump` archives. Inside it, every dump
+# contained all the previous ones (9 → 19 → 28 GB) until the disk filled
+# (2026-11-30).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: forgejo-backup
+  namespace: forgejo
+data:
+  known_hosts: |
+    192.168.1.198 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBZh8SlNSuxL2cVM8HyvD+IK2U1h+znXSedu16syfSUL
+  dump.sh: |
+    #!/bin/sh
+    set -eu
+    B=/pvc/backups
+    mkdir -p $B
+    f=$B/forgejo-dump-$(date +%Y%m%d).tar.gz
+    forgejo dump --config /var/lib/gitea/custom/conf/app.ini --type tar.gz \
+      --tempdir /tmp/dump --file $f.partial
+    chmod 0640 $f.partial   # group 1000: readable by the upload job, not by all
+    mv $f.partial $f
+    echo "dump: $f ($(du -h $f | cut -f1))"
+    find $B -name 'forgejo-dump-*.tar.gz' -mtime +3 -delete
+    find $B -name '*.partial' -mmin +60 -delete
+  upload.sh: |
+    #!/bin/sh
+    # Mirror /backups to the SFTP drop on hades; skip quietly while hades is off.
+    set -eu
+    T=elysium-forgejo@192.168.1.198
+    d=dumps
+    sftp_() { sftp -q -i /ssh/id_ed25519 -o UserKnownHostsFile=/etc/forgejo-backup/known_hosts \
+      -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=10 -b - "$T"; }
+    if ! echo pwd | sftp_ >/dev/null 2>&1; then echo "hades unreachable, skipped"; exit 0; fi
+    remote=$(printf -- '-mkdir %s\nls -1 %s\n' "$d" "$d" | sftp_ | grep -v '^sftp>' | sed 's#.*/##' | sort || true)
+    local_=$(ls -1 /backups | grep -v '\.partial$' | sort || true)
+    batch=""
+    for f in $local_; do
+      echo "$remote" | grep -qx "$f" || batch="${batch}put /backups/$f $d/$f.partial\nrename $d/$f.partial $d/$f\n"
+    done
+    for f in $remote; do
+      echo "$local_" | grep -qx "$f" || batch="${batch}rm $d/$f\n"
+    done
+    [ -n "$batch" ] && printf "$batch" | sftp_ && printf "$batch" | grep -E '^(rename|rm) '
+    echo "in sync"
+---
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -23,18 +69,10 @@ spec:
           containers:
           - name: dump
             image: codeberg.org/forgejo/forgejo:17.0.1-rootless
+            command: ["sh", "/etc/forgejo-backup/dump.sh"]
             securityContext:
               allowPrivilegeEscalation: false
               capabilities: { drop: ["ALL"] }
-            command:
-            - sh
-            - -c
-            - >-
-              mkdir -p /var/lib/gitea/backups &&
-              forgejo dump --config /var/lib/gitea/custom/conf/app.ini --type tar.gz
-              --tempdir /var/lib/gitea/tmp
-              --file /var/lib/gitea/backups/forgejo-dump-$(date +%Y%m%d).tar.gz &&
-              find /var/lib/gitea/backups -name 'forgejo-dump-*.tar.gz' -mtime +3 -delete
             env:
             - name: SSL_CERT_DIR
               value: /certs
@@ -45,6 +83,12 @@ spec:
             - name: data
               mountPath: /etc/gitea
               subPath: config
+            - name: data
+              mountPath: /pvc
+            - name: tmp
+              mountPath: /tmp/dump
+            - name: scripts
+              mountPath: /etc/forgejo-backup
             - name: ca
               mountPath: /certs
               readOnly: true
@@ -52,9 +96,56 @@ spec:
           - name: data
             persistentVolumeClaim:
               claimName: forgejo-data
+          - name: tmp
+            emptyDir: { sizeLimit: 2Gi }
+          - name: scripts
+            configMap: { name: forgejo-backup }
           - name: ca
             secret:
               secretName: forgejo-ca
               items:
               - key: ca
                 path: ca.crt
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: forgejo-upload
+  namespace: forgejo
+spec:
+  schedule: "50 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534          # nobody: ssh needs a passwd entry; uid 1000 has none here
+            runAsGroup: 65534
+            supplementalGroups: [1000] # reads the 0640 dumps
+            fsGroup: 65534            # makes the key readable through its group
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+          - name: upload
+            image: instrumentisto/rsync-ssh:alpine3.23-r3
+            command: ["sh", "/etc/forgejo-backup/upload.sh"]
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests: { cpu: 10m, memory: 16Mi }
+              limits: { memory: 64Mi }
+            volumeMounts:
+            - { name: backups, mountPath: /backups, subPath: backups, readOnly: true }
+            - { name: scripts, mountPath: /etc/forgejo-backup }
+            - { name: ssh, mountPath: /ssh }
+          volumes:
+          - name: backups
+            persistentVolumeClaim: { claimName: forgejo-data }
+          - name: scripts
+            configMap: { name: forgejo-backup }
+          - name: ssh
+            secret: { secretName: forgejo-backup-ssh, defaultMode: 0440 }

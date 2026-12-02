@@ -15,6 +15,7 @@ configMapGenerator:
     files:
       - config/packages/mqtt_devices.yaml
       - config/packages/homelab_power.yaml
+      - config/packages/climate_schedule.yaml
   - name: homeassistant-dashboards
     files:
       - config/dashboards/homelab.yaml

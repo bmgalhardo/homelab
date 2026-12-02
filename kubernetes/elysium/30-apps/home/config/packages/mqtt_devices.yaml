@@ -69,7 +69,7 @@ mqtt:
     device:
       identifiers:
       - govee_02
-      name: Sensor Babyroom
+      name: Sensor Bedroom
       manufacturer: Govee
       model: H5075
       connections:
@@ -125,7 +125,7 @@ mqtt:
     device:
       identifiers:
       - govee_03
-      name: Sensor Bedroom
+      name: Sensor Babyroom
       manufacturer: Govee
       model: H5075
       connections:

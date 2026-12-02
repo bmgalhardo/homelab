@@ -1,0 +1,15 @@
+automation:
+- id: ac_morning_heat
+  alias: AC morning heat (kitchen + living room)
+  triggers:
+  - trigger: time
+    at: "07:00:00"
+  actions:
+  - action: climate.set_hvac_mode
+    target:
+      entity_id:
+      - climate.ac_kitchen
+      - climate.ac_living_room
+    data:
+      hvac_mode: heat
+  mode: single

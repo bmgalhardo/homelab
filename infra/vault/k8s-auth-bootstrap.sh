@@ -50,8 +50,21 @@ vault write "auth/$MOUNT/role/issuer" \
   policies=cert_manager \
   ttl=20m
 
-if [ "$CLUSTER" != elysium ]; then
-  echo "Vault auth/$MOUNT configured (cert-manager only)."
+if [ "$CLUSTER" = gaia ]; then
+  # --- raft snapshots: CronJob vault-snapshot, SA vault/vault-backup
+  #     (kubernetes/gaia/30-apps/vault/backup.yaml) ---
+  vault policy write vault-backup - <<'EOF'
+path "sys/storage/raft/snapshot" {
+  capabilities = ["read"]
+}
+EOF
+  vault write auth/kubernetes-gaia/role/vault-backup \
+    bound_service_account_names=vault-backup \
+    bound_service_account_namespaces=vault \
+    audience=vault://vault \
+    policies=vault-backup \
+    ttl=10m
+  echo "Vault auth/$MOUNT configured (cert-manager, vault-backup)."
   exit 0
 fi
 

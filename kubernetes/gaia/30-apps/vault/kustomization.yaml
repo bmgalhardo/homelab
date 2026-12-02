@@ -6,12 +6,22 @@ kind: Kustomization
 #   vault-tls (tls.crt, tls.key)   pki_infra leaf for vault.bgalhardo.internal,
 #                                  leaf + intermediate in tls.crt. Hand-issued, not
 #                                  cert-manager: cert-manager's issuer is this Vault.
+#   vault-backup-ssh (id_ed25519)  key of the hades SFTP client gaia-vault
 resources:
   - namespace.yaml
   - vault.yaml
+  - backup.yaml
 
 configMapGenerator:
   - name: vault-config
     namespace: vault
     files:
       - vault.hcl
+
+secretGenerator:
+  - name: root-ca
+    namespace: vault
+    files:
+      - ca.crt=../../../../infra/ca/root-ca.crt
+    options:
+      disableNameSuffixHash: true

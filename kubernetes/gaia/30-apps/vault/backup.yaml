@@ -1,0 +1,176 @@
+# Raft snapshots of the gaia Vault, mirrored to hades. A snapshot holds the
+# barrier-encrypted data: restoring it needs the unseal key (Secret
+# vault-unseal, kept apart from it). Restore: infra/vault/README.md.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-backup
+  namespace: vault
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vault-backups
+  namespace: vault
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vault-backup
+  namespace: vault
+data:
+  known_hosts: |
+    192.168.1.198 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBZh8SlNSuxL2cVM8HyvD+IK2U1h+znXSedu16syfSUL
+  snapshot.sh: |
+    #!/bin/sh
+    set -eu
+    B=/backups
+    mkdir -p $B/daily $B/weekly $B/monthly
+    # kubernetes-gaia role vault-backup: sys/storage/raft/snapshot, read only
+    VAULT_TOKEN=$(vault write -field=token auth/kubernetes-gaia/login \
+      role=vault-backup jwt=@/var/run/secrets/vault/token)
+    export VAULT_TOKEN
+    f=$B/daily/vault_daily_$(date +%F).snap
+    vault operator raft snapshot save $f.partial
+    chmod 0640 $f.partial   # group 1000: readable by the upload job
+    mv $f.partial $f
+    echo "daily: $f ($(du -h $f | cut -f1))"
+    [ "$(date +%u)" = 7 ] && cp -p $f $B/weekly/vault_weekly_$(date +%G-W%V).snap
+    [ "$(date +%d)" = 01 ] && cp -p $f $B/monthly/vault_monthly_$(date +%Y-%m).snap
+    find $B/daily -type f -mtime +7 -delete
+    find $B/weekly -type f -mtime +28 -delete
+    find $B/monthly -type f -mtime +365 -delete
+    find $B -name '*.partial' -mmin +60 -delete
+  upload.sh: |
+    #!/bin/sh
+    # Mirror /backups to the SFTP drop on hades; skip quietly while hades is off.
+    set -eu
+    T=gaia-vault@192.168.1.198
+    sftp_() { sftp -q -i /ssh/id_ed25519 -o UserKnownHostsFile=/etc/vault-backup/known_hosts \
+      -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=10 -b - "$T"; }
+    if ! echo pwd | sftp_ >/dev/null 2>&1; then echo "hades unreachable, skipped"; exit 0; fi
+    for d in daily weekly monthly; do
+      [ -d /backups/$d ] || continue
+      remote=$(printf -- '-mkdir %s\nls -1 %s\n' "$d" "$d" | sftp_ | grep -v '^sftp>' | sed 's#.*/##' | sort || true)
+      local_=$(ls -1 /backups/$d | grep -v '\.partial$' | sort || true)
+      batch=""
+      for f in $local_; do
+        echo "$remote" | grep -qx "$f" || batch="${batch}put /backups/$d/$f $d/$f.partial\nrename $d/$f.partial $d/$f\n"
+      done
+      for f in $remote; do
+        echo "$local_" | grep -qx "$f" || batch="${batch}rm $d/$f\n"
+      done
+      if [ -n "$batch" ]; then
+        printf "$batch" | sftp_   # a failed put exits non-zero (set -e)
+        printf "$batch" | grep -E '^(rename|rm) ' | sed "s#^#$d: #"
+      fi
+    done
+    echo "in sync"
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vault-snapshot
+  namespace: vault
+spec:
+  schedule: "15 2 * * *"
+  timeZone: Europe/Lisbon
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: vault-backup
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: snapshot
+              image: hashicorp/vault:2.2.2
+              command: ["sh", "/etc/vault-backup/snapshot.sh"]
+              env:
+                - { name: VAULT_ADDR, value: "https://vault.vault.svc.cluster.local" }
+                - { name: VAULT_TLS_SERVER_NAME, value: vault.bgalhardo.internal }
+                - { name: VAULT_CACERT, value: /ca/ca.crt }
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: ["ALL"] }
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { memory: 128Mi }
+              volumeMounts:
+                - { name: backups, mountPath: /backups }
+                - { name: scripts, mountPath: /etc/vault-backup }
+                - { name: ca, mountPath: /ca, readOnly: true }
+                - { name: token, mountPath: /var/run/secrets/vault, readOnly: true }
+          volumes:
+            - name: backups
+              persistentVolumeClaim: { claimName: vault-backups }
+            - name: scripts
+              configMap: { name: vault-backup }
+            - name: ca
+              secret: { secretName: root-ca }
+            - name: token
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      audience: vault://vault
+                      expirationSeconds: 600
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vault-upload
+  namespace: vault
+spec:
+  schedule: "40 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534            # nobody: ssh needs a passwd entry
+            runAsGroup: 65534
+            supplementalGroups: [1000]  # reads the 0640 snapshots
+            fsGroup: 65534              # makes the key readable through its group
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: upload
+              image: instrumentisto/rsync-ssh:alpine3.23-r3
+              command: ["sh", "/etc/vault-backup/upload.sh"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: ["ALL"] }
+              resources:
+                requests: { cpu: 10m, memory: 16Mi }
+                limits: { memory: 64Mi }
+              volumeMounts:
+                - { name: backups, mountPath: /backups, readOnly: true }
+                - { name: scripts, mountPath: /etc/vault-backup }
+                - { name: ssh, mountPath: /ssh }
+          volumes:
+            - name: backups
+              persistentVolumeClaim: { claimName: vault-backups }
+            - name: scripts
+              configMap: { name: vault-backup }
+            - name: ssh
+              secret: { secretName: vault-backup-ssh, defaultMode: 0440 }

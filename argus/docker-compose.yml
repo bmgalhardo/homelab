@@ -12,7 +12,10 @@ services:
         https://raw.githubusercontent.com/bmgalhardo/homelab/main/.agents/context/network.md,
         https://raw.githubusercontent.com/bmgalhardo/homelab/main/.agents/context/services.md,
         https://raw.githubusercontent.com/bmgalhardo/homelab/main/.agents/context/storage.md
-      CONTEXT_PRIVATE_URLS: https://git.bgalhardo.internal/api/v1/repos/bgalhardo/context/raw/homelab/known-issues.md
+      # The private context store (Forgejo bgalhardo/context), with CONTEXT_TOKEN.
+      CONTEXT_PRIVATE_URLS: >-
+        https://git.bgalhardo.internal/api/v1/repos/bgalhardo/context/raw/homelab/known-issues.md,
+        https://git.bgalhardo.internal/api/v1/repos/bgalhardo/context/raw/homelab/backup-strategy.md
       CONTEXT_CACHE_DIR: /cache
       CA_FILE: /ca/root-ca.crt
     volumes:

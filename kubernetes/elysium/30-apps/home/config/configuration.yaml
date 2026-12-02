@@ -13,6 +13,15 @@ lovelace:
       title: Homelab
       icon: mdi:server
       show_in_sidebar: true
+    dashboard-home:
+      # The house floor plan. Its files are private (not in git): the dashboard at
+      # /config/private/home.yaml and its image under /config/www/floorplan/, both on
+      # the config volume, from the private home repo.
+      mode: yaml
+      filename: private/home.yaml
+      title: Home
+      icon: mdi:floor-plan
+      show_in_sidebar: true
 
 tts:
   - platform: google_translate

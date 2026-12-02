@@ -103,12 +103,14 @@ kind: Service
 metadata:
   name: vault
   namespace: vault
-  # ClusterIP until the cutover: 192.168.1.173 is still VM 204's address, and
-  # a pool annotation alone makes MetalLB hand it out. At the cutover:
-  # type LoadBalancer, externalTrafficPolicy Local, and the annotations
-  # metallb.io/address-pool: core + metallb.io/loadBalancerIPs: 192.168.1.173.
+  # 192.168.1.173 was the Vault VM's address (VM 107, retired 2026-12-02);
+  # clients and DNS kept it. Local: Vault sees the real client IP.
+  annotations:
+    metallb.io/address-pool: core
+    metallb.io/loadBalancerIPs: 192.168.1.173
 spec:
-  type: ClusterIP
+  type: LoadBalancer
+  externalTrafficPolicy: Local
   selector: { app: vault }
   ports:
     - { name: https, port: 443, targetPort: https }

@@ -1,7 +1,7 @@
 services:
   argus:
     build: .
-    image: ghcr.io/bmgalhardo/argus:0.2.3
+    image: ghcr.io/bmgalhardo/argus:0.2.4
     env_file:
       - path: .env
       - path: ../athena/secrets/argus.env

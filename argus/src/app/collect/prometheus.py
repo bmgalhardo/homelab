@@ -58,12 +58,12 @@ CHECKS: list[tuple[str, str, str]] = [
     ),
     (
         "pod_restarts",
-        "sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[{w}])) > 0.5",
+        "sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total[{w}])) > 0.5",
         "restarts",
     ),
     (
         "pod_not_running",
-        'sum by (namespace, pod, phase) (kube_pod_status_phase{phase=~"Pending|Failed|Unknown"}) > 0',
+        'sum by (cluster, namespace, pod, phase) (kube_pod_status_phase{phase=~"Pending|Failed|Unknown"}) > 0',
         "",
     ),
     ("deployment_unavailable", "kube_deployment_status_replicas_unavailable > 0", "replicas"),

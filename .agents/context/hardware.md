@@ -35,15 +35,19 @@ Grafana `hosts/Rack power`. "Network & Pis" = feed − Apollo − Hades.
     services.md). Needs `--onboot 1`.
   - LXC: `cerberus` — Protect kiosk on Apollo's HDMI (LXC 105, on/off
     by hand, no onboot; see services.md)
-  - VMs: vault, talos-control, talos-worker
+  - VM 1100 `elysium-cp` (3 GB) and VM 1101 `elysium-apollo` (5 GB) — elysium
   - VM 1200 `gaia` (2 cores, 4.5 GB) — single-node Talos for the core services
-  - VM 201 `postgres` — stopped, `onboot 0` (replaced by gaia's Postgres)
-  - VM 103 `authentik` — stopped, `onboot 0` (replaced by gaia's Authentik)
-  - VM 100 `omni` — stopped, `onboot 0` (replaced by gaia's Omni)
-  - VM 101 `daedalus` (remote agents)
+    (Vault, Postgres, Authentik, Omni)
+  - VM 101 `daedalus` (3 GB, remote agents)
+  - Stopped, `onboot 0`, replaced by gaia: VM 107 `vault`, VM 201 `postgres`,
+    VM 103 `authentik`, VM 100 `omni`. A running one is an incident: it would
+    claim its old address next to gaia's MetalLB.
   - K8s workloads: see services.md
 - **Network:** Bridged to UDM (no bonding)
-- **Must verify:** RAM sufficient for corosync LXC + K8s + VMs
+- **RAM:** 15.4 GiB, memory-bound by design: ~0.9 GB available and ~4 GB of
+  swap in use is the normal state (2026-12-02), so Argus' `memory_pressure`
+  on Apollo is expected. Sustained swap-in, OOM kills or probe timeouts on
+  elysium-apollo are not.
 
 ### Hermes (Utility - Power Managed)
 - **IP:** 192.168.1.199

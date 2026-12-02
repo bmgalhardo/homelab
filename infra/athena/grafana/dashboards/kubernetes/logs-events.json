@@ -8,9 +8,34 @@
     "from": "now-6h",
     "to": "now"
   },
-  "tags": [],
+  "tags": [
+    "kubernetes"
+  ],
   "templating": {
     "list": [
+      {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": {
+          "label": "cluster",
+          "stream": "",
+          "type": 1
+        },
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".+",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "sort": 1
+      },
       {
         "name": "namespace",
         "type": "query",
@@ -20,7 +45,7 @@
         },
         "query": {
           "label": "namespace",
-          "stream": "{cluster=\"elysium\"}",
+          "stream": "{cluster=~\"$cluster\"}",
           "type": 1
         },
         "refresh": 2,
@@ -42,7 +67,7 @@
         "label": "App",
         "query": {
           "label": "app",
-          "stream": "{cluster=\"elysium\", job=\"pod-logs\", namespace=~\"$namespace\"}",
+          "stream": "{cluster=~\"$cluster\", job=\"pod-logs\", namespace=~\"$namespace\"}",
           "type": 1
         },
         "refresh": 2,
@@ -84,7 +109,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum by (namespace) (count_over_time({cluster=\"elysium\", job=\"pod-logs\", namespace=~\"$namespace\", app=~\"$app\"} [1m]))",
+          "expr": "sum by (namespace) (count_over_time({cluster=~\"$cluster\", job=\"pod-logs\", namespace=~\"$namespace\", app=~\"$app\"} [1m]))",
           "refId": "A",
           "legendFormat": "{{namespace}}"
         }
@@ -128,7 +153,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum by (pod) (count_over_time({cluster=\"elysium\", job=\"pod-logs\", namespace=~\"$namespace\", app=~\"$app\"} |~ \"(?i)(error|fatal|panic|exception)\" [1m]))",
+          "expr": "sum by (pod) (count_over_time({cluster=~\"$cluster\", job=\"pod-logs\", namespace=~\"$namespace\", app=~\"$app\"} |~ \"(?i)(error|fatal|panic|exception)\" [1m]))",
           "refId": "A",
           "legendFormat": "{{pod}}"
         }
@@ -172,7 +197,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{cluster=\"elysium\", job=\"k8s-events\", namespace=~\"$namespace\"} |= \"type=Warning\"",
+          "expr": "{cluster=~\"$cluster\", job=\"k8s-events\", namespace=~\"$namespace\"} |= \"type=Warning\"",
           "refId": "A",
           "legendFormat": ""
         }
@@ -203,7 +228,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{cluster=\"elysium\", job=\"pod-logs\", namespace=~\"$namespace\", app=~\"$app\"} |= \"$search\"",
+          "expr": "{cluster=~\"$cluster\", job=\"pod-logs\", namespace=~\"$namespace\", app=~\"$app\"} |= \"$search\"",
           "refId": "A",
           "legendFormat": ""
         }

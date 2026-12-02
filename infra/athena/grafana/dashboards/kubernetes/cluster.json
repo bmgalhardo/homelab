@@ -39,7 +39,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (node) (rate(container_cpu_usage_seconds_total{id=\"/\"}[5m]))",
+          "expr": "sum by (node) (rate(container_cpu_usage_seconds_total{cluster=~\"$cluster\",id=\"/\"}[5m]))",
           "legendFormat": "{{node}}",
           "refId": "A"
         }
@@ -80,7 +80,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (node) (container_memory_working_set_bytes{id=\"/\"}) / max by (node) (machine_memory_bytes) * 100",
+          "expr": "max by (node) (container_memory_working_set_bytes{cluster=~\"$cluster\",id=\"/\"}) / max by (node) (machine_memory_bytes{cluster=~\"$cluster\"}) * 100",
           "legendFormat": "{{node}}",
           "refId": "A"
         }
@@ -121,7 +121,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (node) (kube_pod_container_resource_requests{resource=\"memory\"}) / sum by (node) (kube_node_status_allocatable{resource=\"memory\"}) * 100",
+          "expr": "sum by (node) (kube_pod_container_resource_requests{cluster=~\"$cluster\",resource=\"memory\"}) / sum by (node) (kube_node_status_allocatable{cluster=~\"$cluster\",resource=\"memory\"}) * 100",
           "legendFormat": "{{node}}",
           "refId": "A"
         }
@@ -184,7 +184,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (node, device) (container_fs_usage_bytes{id=\"/\",device=~\"/dev/sd[a-z][0-9]+\"}) / max by (node, device) (container_fs_limit_bytes{id=\"/\",device=~\"/dev/sd[a-z][0-9]+\"}) * 100",
+          "expr": "max by (node, device) (container_fs_usage_bytes{cluster=~\"$cluster\",id=\"/\",device=~\"/dev/sd[a-z][0-9]+\"}) / max by (node, device) (container_fs_limit_bytes{cluster=~\"$cluster\",id=\"/\",device=~\"/dev/sd[a-z][0-9]+\"}) * 100",
           "legendFormat": "{{node}} {{device}}",
           "refId": "A"
         }
@@ -225,8 +225,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(10, sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\",container!=\"POD\"}[5m])))",
-          "legendFormat": "{{namespace}}/{{pod}}",
+          "expr": "topk(10, sum by (cluster, namespace, pod) (rate(container_cpu_usage_seconds_total{cluster=~\"$cluster\",container!=\"\",container!=\"POD\"}[5m])))",
+          "legendFormat": "{{cluster}} {{namespace}}/{{pod}}",
           "refId": "A"
         }
       ],
@@ -266,8 +266,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(10, sum by (namespace, pod) (container_memory_working_set_bytes{container!=\"\",container!=\"POD\"}))",
-          "legendFormat": "{{namespace}}/{{pod}}",
+          "expr": "topk(10, sum by (cluster, namespace, pod) (container_memory_working_set_bytes{cluster=~\"$cluster\",container!=\"\",container!=\"POD\"}))",
+          "legendFormat": "{{cluster}} {{namespace}}/{{pod}}",
           "refId": "A"
         }
       ],
@@ -299,7 +299,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[24h])) > 0",
+          "expr": "sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total{cluster=~\"$cluster\"}[24h])) > 0",
           "format": "table",
           "instant": true,
           "legendFormat": "",
@@ -351,7 +351,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (namespace, pod, phase) (kube_pod_status_phase{phase!~\"Running|Succeeded\"}) > 0",
+          "expr": "sum by (cluster, namespace, pod, phase) (kube_pod_status_phase{cluster=~\"$cluster\",phase!~\"Running|Succeeded\"}) > 0",
           "format": "table",
           "instant": true,
           "legendFormat": "",
@@ -368,9 +368,10 @@
               "Value": true
             },
             "indexByName": {
-              "namespace": 0,
-              "pod": 1,
-              "phase": 2
+              "namespace": 1,
+              "pod": 2,
+              "phase": 3,
+              "cluster": 0
             }
           }
         }
@@ -402,7 +403,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (namespace, pod) (kube_pod_status_reason{reason=\"Evicted\"}) == 1",
+          "expr": "max by (cluster, namespace, pod) (kube_pod_status_reason{cluster=~\"$cluster\",reason=\"Evicted\"}) == 1",
           "format": "table",
           "instant": true,
           "legendFormat": "evicted",
@@ -413,7 +414,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (namespace, persistentvolumeclaim, phase) (kube_persistentvolumeclaim_status_phase{phase!=\"Bound\"}) == 1",
+          "expr": "max by (cluster, namespace, persistentvolumeclaim, phase) (kube_persistentvolumeclaim_status_phase{cluster=~\"$cluster\",phase!=\"Bound\"}) == 1",
           "format": "table",
           "instant": true,
           "legendFormat": "pvc",
@@ -437,10 +438,33 @@
   "refresh": "1m",
   "schemaVersion": 39,
   "tags": [
-    "elysium"
+    "kubernetes"
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(kube_node_info, cluster)",
+          "refId": "cluster"
+        },
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".+",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "sort": 1
+      }
+    ]
   },
   "time": {
     "from": "now-6h",

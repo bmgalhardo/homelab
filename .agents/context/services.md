@@ -255,8 +255,9 @@ Alloy env: `CLUSTER`, `PODS_HTTP` (elysium: DCGM, LiteLLM; gaia: CNPG
 `:9187`) and `PODS_HTTPS` (elysium: vault-secrets-operator), plus elysium's
 `homelab/node: apollo` placement. Both clusters run the same chart versions.
 Talos machine logs go straight to athena `:1516` from each node's machine
-config. The Grafana dashboards under `dashboards/elysium/` filter on
-`cluster="elysium"`.
+config. The Grafana dashboards under `dashboards/kubernetes/` (Cluster & pods,
+Kubernetes events, Logs & events) have a `cluster` variable (elysium, gaia,
+All); `dashboards/elysium/` holds the elysium-only apps (LiteLLM, DCGM, VSO).
 
 ## Outside K8s (athena — Pi4, 192.168.1.196)
 

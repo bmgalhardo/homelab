@@ -18,11 +18,7 @@ infra/
 ├── olympus/
 │   ├── terraform/         ← VM provisioning (Proxmox), kept — see below
 │   └── services/
-│       ├── vault/
-│       │   ├── docker-compose.yml
-│       │   ├── vault.hcl
-│       │   ├── unsealer.sh
-│       │   └── .env.example    ← names only, real values live in .env on the VM
+│       ├── vault/          ← retired VM 107 (stopped); Vault runs on gaia
 │       ├── authentik/      ← retired VM 103 (stopped); Authentik runs on gaia
 │       ├── postgres/       ← retired VM 201 (stopped); Postgres runs on gaia
 │       └── omni/           ← retired VM 100 (stopped); Omni runs on gaia
@@ -61,7 +57,6 @@ only works where that workstation's key is in the target's
 `authorized_keys`:
 
 ```
-ssh root@vault.bgalhardo.internal
 ssh root@192.168.1.196        # athena
 ```
 
@@ -88,7 +83,6 @@ A plain `.env` file lives next to each `docker-compose.yml` **on the
 VM only** — never committed. `.env.example` in each service directory
 in git lists the variable names so it's clear what's needed:
 
-- `vault`: `VAULT_UNSEAL_KEY`
 - `athena` (the logging stack): none in `.env` — uses
   the Vault Agent sidecar (below)
 

@@ -1,35 +1,43 @@
 # Services & Dependencies
 
-## Outside K8s (VMs on Apollo)
+## Vault (gaia, since 2026-12-02)
 
-### Vault
-- **Location:** Apollo VM (`vault`, 192.168.1.173)
+- **Location:** gaia, namespace `vault` (`kubernetes/gaia/30-apps/vault/`),
+  Deployment `vault` (`hashicorp/vault`, Recreate), Service `vault`: MetalLB
+  `192.168.1.173:443`, the old VM's address, so clients and DNS did not change.
+  `externalTrafficPolicy: Local`, so Vault sees the real client IP.
 - **Role:** Secrets management, certificate issuance (PKI, see network.md)
-- **HA:** Raft (single node), Shamir seal (1 share/1 threshold), auto-unsealed
-  by a sidecar `unsealer` container reading `VAULT_UNSEAL_KEY`
-- **Depends on:** None
-- **Dependents:** Authentik, K8s (elysium, gaia), all services
-- **Backup:** see the backup plan
-- **Compose:** Yes — `infra/olympus/services/vault/`, static file (Ansible
-  retired 2026-08-21). Listener config in `vault.hcl` (same dir)
+- **Storage:** Raft (single node, `node_id gaia`) on PVC `vault-data` (local-path).
+  Shamir seal (1 share/1 threshold), auto-unsealed by the sidecar `unsealer`
+  (Secret `vault-unseal`) over a plaintext listener bound to `127.0.0.1:8210`.
+  Clients use the TLS listener (`:8200` in the pod, Secret `vault-tls`).
+- **TLS:** `vault-tls` is a hand-issued `pki_infra` leaf (1 year, issued
+  2026-12-02), not cert-manager: cert-manager's issuer is this Vault. Renew it
+  before it expires with the command in `infra/vault/README.md`.
+- **Depends on:** gaia only
+- **Dependents:** Authentik, K8s (elysium, gaia), athena, all services
+- **Backup:** CronJob `vault-snapshot` (raft snapshot, daily) + `vault-upload`
+  to hades; see storage.md.
 - **K8s integration:** one kubernetes auth mount per cluster, configured via
   `infra/vault/k8s-auth-bootstrap.sh <cluster>` (idempotent, safe to re-run):
   `auth/kubernetes` for elysium (cert-manager + `vault-secrets-operator`),
-  `auth/kubernetes-gaia` for gaia (cert-manager only: role `issuer`, bound to
-  SA `cert-manager/vault-issuer` of the ClusterIssuer `vault`, audience `vault://vault`).
-  Vault is NOT in-cluster, so `auth/kubernetes/config` needs an explicit
-  `token_reviewer_jwt` from the `vault-auth` SA, and `vault write` replaces
-  the whole config object — any hand-edit that omits it silently breaks
-  every login.
+  `auth/kubernetes-gaia` for gaia (role `issuer`, bound to SA
+  `cert-manager/vault-issuer` of the ClusterIssuer `vault`; role
+  `vault-backup`, bound to SA `vault/vault-backup`; both audience `vault://vault`).
+  Each mount's config carries an explicit `token_reviewer_jwt` from the
+  `vault-auth` SA (elysium is another cluster; gaia's mount was made the same
+  way), and `vault write` replaces the whole config object — any hand-edit
+  that omits it silently breaks every login.
   The script also creates the `vault-ca` Secret in `vault-secrets-operator`
   from `infra/ca/root-ca.crt`. It can't be a `VaultStaticSecret`: VSO needs
   that CA before it can reach Vault at all. Until it exists the
   `VaultConnection` stays unhealthy and nothing syncs.
 
-Postgres moved to gaia on 2026-11-24, Authentik and Omni on 2026-11-29 (see
-below). VM 201 `postgres`, VM 103 `authentik` and VM 100 `omni` are stopped
-with `onboot 0`. They must stay off: each would claim its old address (`.177`,
-`.174`, `.171`) next to gaia's MetalLB.
+Postgres moved to gaia on 2026-11-24, Authentik and Omni on 2026-11-29, Vault
+on 2026-12-02 (see below). VM 201 `postgres`, VM 103 `authentik`, VM 100
+`omni` and VM 107 `vault` are stopped with `onboot 0`. They must stay off: each
+would claim its old address (`.177`, `.174`, `.171`, `.173`) next to gaia's
+MetalLB.
 
 ## Inside K8s (gaia, Talos v1.14.1 — single node, core services)
 

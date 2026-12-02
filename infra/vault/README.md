@@ -6,7 +6,7 @@ copied to a node.
 
 ```sh
 cd infra/vault
-export VAULT_ADDR=https://vault.bgalhardo.internal   # NOT :8200 — that is plain HTTP
+export VAULT_ADDR=https://vault.bgalhardo.internal   # port 443, the gaia Service
 export VAULT_CACERT=$PWD/../ca/root-ca.crt           # unless the root CA is in your system store
 vault login
 ```
@@ -85,8 +85,26 @@ Then copy `vault-agent/` from `infra/athena/` into the service dir and adjust
 
 elysium: `auth/kubernetes`, the `cert_manager` and `vault-secrets-operator`
 policies and roles, and the `vault-ca` Secret the `VaultConnection` trusts.
-gaia: `auth/kubernetes-gaia` with only the cert-manager `issuer` role, bound
-to SA `cert-manager/vault-issuer` (the ClusterIssuer `vault`), audience
-`vault://vault`.
+gaia: `auth/kubernetes-gaia` with the cert-manager `issuer` role, bound
+to SA `cert-manager/vault-issuer` (the ClusterIssuer `vault`), and the
+`vault-backup` role (policy: `sys/storage/raft/snapshot` read), bound to SA
+`vault/vault-backup` (CronJob `vault-snapshot`); both audience `vault://vault`.
 Needs the admin kubeconfig (it reads the `vault-auth` token Secret) and tier 1
 applied. Re-run after a cluster rebuild or a root CA change.
+
+## Vault's own TLS certificate
+
+Vault runs on gaia (`kubernetes/gaia/30-apps/vault/`). Its server cert is the
+Secret `vault/vault-tls`, issued by hand because cert-manager's issuer is this
+Vault. It lasts a year; renew it before it expires, then restart the pod and
+refresh the gaia secrets archive (`infra/gaia/README.md`):
+
+```sh
+bash -c 'set -e; umask 077; d=$(mktemp -d); trap "rm -rf $d" EXIT
+vault write -format=json pki_infra/issue/internal common_name=vault.bgalhardo.internal ttl=8760h > $d/c.json
+jq -r ".data.certificate, .data.issuing_ca" $d/c.json > $d/tls.crt
+jq -r .data.private_key $d/c.json > $d/tls.key
+kubectl --kubeconfig ~/.kube/gaia -n vault create secret tls vault-tls --cert=$d/tls.crt --key=$d/tls.key \
+  --dry-run=client -o yaml | kubectl --kubeconfig ~/.kube/gaia apply -f -'
+kubectl --kubeconfig ~/.kube/gaia -n vault rollout restart deploy/vault
+```

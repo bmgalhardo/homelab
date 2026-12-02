@@ -14,7 +14,7 @@
 | daedalus | **192.168.1.170** | Apollo VM 101 | Remote agents (Claude Code) |
 | hephaestus | **192.168.1.176** (LXC 106, 2026-10-07) | Hades LXC | Headless Blender worker |
 | omni.bgalhardo.internal | **192.168.1.171** (gaia MetalLB, pool `core`, Service `omni/omni`) | gaia | Talos/k8s management |
-| vault.bgalhardo.internal | **192.168.1.173** (confirmed 2026-09-08 — ARP/MAC `BC:24:11:08:37:CD`) | Apollo VM | Secrets |
+| vault.bgalhardo.internal | **192.168.1.173** (gaia MetalLB, pool `core`, Service `vault/vault`, since 2026-12-02) | gaia | Secrets |
 | authentik.bgalhardo.internal | **192.168.1.174** (gaia MetalLB, pool `core`, Gateway `authentik/authentik`) | gaia | Identity (TLS at the NGF Gateway) |
 | gaia (k8s) | **192.168.1.172** (static in the Talos config, MAC `02:00:00:00:03:00`) `:6443` | Apollo VM 1200 | Single-node Talos, core services |
 | postgres.bgalhardo.internal | **192.168.1.177** (gaia MetalLB, pool `core`, Service `postgres/pg-lb`) | gaia | Database (TLS, root-CA chain) |
@@ -148,7 +148,7 @@ pki_root (self-signed Root CA, 2025-07-01 → 2035-06-29)
 - **Omni service-account JWTs** last a year. A fresh kubeconfig downloaded
   from the Omni UI carries a new one.
 - **Vault kubernetes auth:** `auth/kubernetes/config` must keep
-  `token_reviewer_jwt` (Vault runs off-cluster). Re-run
+  `token_reviewer_jwt` (elysium is not Vault's cluster). Re-run
   `infra/vault/k8s-auth-bootstrap.sh` to restore the roles, policies and CA.
 
 ## Connectivity Summary

@@ -19,7 +19,7 @@ set -euo pipefail
 HADES_DIR=/odin/backup/gaia
 
 # The hand-made Secrets the archive restores: namespace/name.
-SECRETS=(vault/vault-unseal authentik/authentik omni/omni-asc omni/omni-oidc omni/omni-tls)
+SECRETS=(vault/vault-unseal vault/vault-tls authentik/authentik omni/omni-asc omni/omni-oidc omni/omni-tls)
 # Files from earlier layouts that refresh removes.
 STALE=(authentik-secret-key.yaml)
 

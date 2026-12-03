@@ -61,3 +61,49 @@ Bitwarden), in Hades `/odin/backup/gaia/`. Keep a second copy off Hades.
 `secrets.sh refresh DIR` rewrites `DIR/k8s/` from the live gaia Secrets;
 `secrets.sh pack DIR` encrypts a folder and copies it to Hades. After a
 secret changes in gaia: unpack, refresh, pack, delete the folder.
+
+## Recovery: reset keeping the data disk
+
+Rehearsed 2026-12-03 (about 30 minutes of downtime). It rebuilds the cluster from
+nothing while keeping the `local-path` disk (`scsi1`): Vault, Omni and
+Authentik keep their data, and Postgres comes back from a dump.
+
+1. **Before:** a vzdump of VM 1200 (`vzdump 1200 --storage local --mode stop`), a fresh
+   `pg-dump` job (`kubectl -n postgres create job --from=cronjob/pg-dump ...`), and
+   the archive unpacked. Also export the Secrets that are *not* in the archive:
+   `flux-system/flux-system`, `postgres/pg-backup-ssh`, `omni/omni-backup-ssh`,
+   `vault/vault-backup-ssh`. Without these exports you need a new Flux deploy key and
+   new SFTP keys on hades. Record each PVC's PV name: `kubectl get pv`.
+2. **Reset:** `talosctl -n 192.168.1.172 reset --system-labels-to-wipe EPHEMERAL
+   --graceful=false --reboot`, then `talosctl bootstrap` once the API answers.
+   etcd is new; the old `pvc-*` folders stay in `/var/mnt/local-path`.
+3. **Volumes:** before Flux, create one PV per old folder (hostPath = the folder,
+   `claimRef` = namespace/name of its PVC, `persistentVolumeReclaimPolicy: Retain`,
+   node affinity `gaia`). Flux's PVCs then bind to them. Leave out the old
+   `pg-1` volume: CNPG starts on a new one, filled from the dump.
+4. **Flux:** `kubectl apply -f ~/gaia-secrets/k8s/`, then
+   `kubectl apply --server-side -f kubernetes/flux/clusters/gaia/flux-system/gotk-components.yaml`,
+   the `flux-system` Secret, `kubectl apply -k kubernetes/flux/clusters/gaia/flux-system`,
+   then the three backup SSH Secrets.
+5. **Vault auth:** when Vault is unsealed, `infra/vault/k8s-auth-bootstrap.sh gaia`
+   (the reviewer token is new). The ClusterIssuer has cached its 403 by then:
+   annotate it (any key) to make it check again.
+6. **Postgres:** run the restore *inside* the cluster, not through
+   `kubectl exec -i`. A 230 MB stream through the API server timed out after
+   80 s and left half-restored databases. Run a Job with the CNPG image, the
+   `pg-backups` PVC (read-only), `pg-superuser` and `root-ca`:
+
+   ```sh
+   gunzip -c /backups/daily/<dump> | grep -v '^ALTER ROLE postgres ' | psql -d postgres
+   ```
+
+   Drop the `ALTER ROLE postgres` line: it sets the old superuser password, and
+   the new `pg-superuser` Secret stops working. Expected errors: only
+   "already exists" for roles and the `app` database. Suspend `30-apps` and scale
+   authentik to 0 while it runs.
+7. **Apps:** most reconnect by themselves. Home Assistant does not: its recorder
+   holds rows written after the dump and fails every commit with `StaleDataError`.
+   Restart it (`rollout restart deploy/homeassistant` in `home`).
+8. **Check:** `vault secrets list` / `auth list`, database list and `pg_class`
+   counts against a baseline taken before, Authentik `/-/health/ready/`, Omni
+   machines, one `vault-snapshot` and `pg-dump` job by hand.

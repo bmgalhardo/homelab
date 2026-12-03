@@ -61,8 +61,8 @@ pack() {
 
 unpack() {
   local file=${1:?archive} dir=${2:?target dir}
-  (umask 077 && mkdir -p "$dir")
-  age -d "$file" | tar -C "$dir" -x
+  # umask: the archive stores 0664 files; unpacked secrets must be 0600.
+  (umask 077 && mkdir -p "$dir" && age -d "$file" | tar -C "$dir" -x --no-same-permissions)
   echo "decrypted into $dir; delete it when done"
 }
 

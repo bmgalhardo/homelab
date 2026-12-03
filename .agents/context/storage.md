@@ -82,7 +82,7 @@ shows the volume's state.
 key, re-run `k8s-backup-client.sh <client> <pubkey>` on Hades, and recreate
 the Secret; nothing needs restoring.
 
-**Restore (Postgres):** `gunzip -c all_pg_daily_<date>.sql.gz | psql -U postgres -d postgres`
+**Restore (Postgres):** `gunzip -c all_pg_daily_<date>.sql.gz | psql -U postgres -d postgres` (into a new cluster: drop the `ALTER ROLE postgres` line and run it in-cluster, see `infra/gaia/README.md` Recovery)
 into a fresh instance with `vchord.so` preloaded. The only expected error is
 `role "postgres" already exists`. Verified 2026-11-24: all databases, roles and
 extensions identical to live.

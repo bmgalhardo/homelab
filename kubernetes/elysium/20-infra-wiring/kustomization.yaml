@@ -9,6 +9,6 @@ resources:
   - vso-config.yaml         # VaultConnection + VaultAuth
   - issuer-vault.yaml       # + vault-ca VaultStaticSecret + cert-manager RBAC
   - issuer-letsencrypt.yaml # + cloudflare-letsencrypt VaultStaticSecret
-  - gateways.yaml           # internal + external Gateways (gatewayClassName: nginx)
+  - gateway-internal.yaml           # internal Gateway (gatewayClassName: nginx)
   - external-dns.yaml       # + cloudflare token VaultStaticSecret
 

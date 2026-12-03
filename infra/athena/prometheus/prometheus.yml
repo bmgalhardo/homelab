@@ -84,6 +84,8 @@ scrape_configs:
           - https://litellm.bgalhardo.internal/health/liveliness
           - https://openwebui.bgalhardo.internal/health
           - https://pgadmin.bgalhardo.internal
+          - https://unifi.bgalhardo.internal
+          - https://immich.bgalhardo.internal
     relabel_configs: &probe_relabel
       - source_labels: [__address__]
         target_label: __param_target
@@ -91,14 +93,6 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: blackbox:9115
-
-  - job_name: probe_https_public
-    metrics_path: /probe
-    params: { module: [https_public] }
-    static_configs:
-      - targets:
-          - https://immich.bgalhardo.com
-    relabel_configs: *probe_relabel
 
   - job_name: probe_vault
     metrics_path: /probe

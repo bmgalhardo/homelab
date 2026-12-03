@@ -106,7 +106,7 @@ data:
           siteMonitor: https://vault.bgalhardo.internal
       - Immich:
           icon: immich.png
-          href: https://immich.bgalhardo.com
+          href: https://immich.bgalhardo.internal
           siteMonitor: http://immich-server.immich:2283
     - Mediacenter:
       - Plex:

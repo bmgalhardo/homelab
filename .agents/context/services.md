@@ -140,7 +140,8 @@ Live namespaces: `ai`, `automation`, `cert-manager`, `external-dns`,
   upload with `tools/publish/publish.py` from the workflow repo.
   Reachable from LAN/VPN only; everything on it is rebuildable.
   Content on local-path PVC `publish`.
-- Both Gateway data planes (`internal` .200 / `external` .201, see network.md)
+- The `internal` Gateway data plane (.200, see network.md). The `external`
+  Gateway (.201) is parked: see "Parked, not deployed".
 
 ### immich — running
 `immich-server` on Apollo, library + thumbs/encoded-video on virtiofs `immich`
@@ -234,7 +235,7 @@ not yet listed in its kustomization.
   `PGPASSWORD`. Vault `kv/apps/<app>` → `api_key`, `db_password`. `/config` is
   an `emptyDir` (posters, logs). A postStart hook on sonarr/radarr refreshes
   every series/movie, which re-downloads metadata and covers.
-- `plex` (when listed) — `plex.bgalhardo.com` on the `external` Gateway,
+- `plex` (when listed) — `plex.bgalhardo.com` on the parked `external` Gateway,
   libraries at `/series` and `/movies`, `/config` on PVC `plex-config`.
 - Restore: `plex` and `sabnzbd` have a `restore` init container. When `/config`
   is empty it extracts the newest `plex-*.tar` / `sabnzbd-*.tar` from
@@ -243,6 +244,11 @@ not yet listed in its kustomization.
 
 ### Parked, not deployed
 `kubernetes/elysium/30-apps/_parked/`: `gaming`.
+
+`kubernetes/elysium/20-infra-wiring/gateway-external.yaml`: the `external`
+Gateway (`*.bgalhardo.com`, .201, Let's Encrypt). Not listed in the
+kustomization, so Flux does not apply it. To deploy it, add it to
+`20-infra-wiring/kustomization.yaml` and point routes at `external`.
 
 ## Cluster monitoring (elysium and gaia)
 

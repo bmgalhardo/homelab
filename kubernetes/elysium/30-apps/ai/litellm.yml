@@ -37,6 +37,10 @@ data:
         litellm_params:
           model: anthropic/claude-haiku-4-5
           api_key: os.environ/ANTHROPIC_API_KEY
+      - model_name: deepseek/*
+        litellm_params:
+          model: deepseek/*
+          api_key: os.environ/DEEPSEEK_API_KEY
     litellm_settings:
       fallbacks: [{ "qwen-gpu": ["llama-mini"] }]
       callbacks: ["prometheus"]
@@ -68,6 +72,9 @@ spec:
         - containerPort: 4000
         - name: metrics
           containerPort: 4001
+        resources:
+          requests: { cpu: 50m, memory: 128Mi }
+          limits: { memory: 1280Mi }
         env:
         - name: PROMETHEUS_METRICS_PORT
           value: "4001"
@@ -96,6 +103,11 @@ spec:
             secretKeyRef:
               name: litellm-secrets
               key: anthropic_api_key
+        - name: DEEPSEEK_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: litellm-secrets
+              key: deepseek_api_key
         - name: TYPESAFE_API_KEY
           valueFrom:
             secretKeyRef:

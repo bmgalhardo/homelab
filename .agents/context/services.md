@@ -152,8 +152,8 @@ cache on `local-path`. Hades `photos-mirror` pulls the library into
 
 ### ai — running
 `llama-cpp` (CPU, chat + embed containers), `llama-cpp-gpu` (GPU node,
-Pending while it's off), `litellm` (gateway, falls back from `qwen-gpu` to CPU
-`llama-mini`), `openwebui`. Replaced Ollama 2026-11-02 — see `overmind memory get homelab/ai-poc.md`.
+Pending while it's off), `litellm` (gateway, pinned to Apollo so it outlives Hades; falls back from
+`qwen-gpu` to CPU `llama-mini`), `openwebui`. Replaced Ollama 2026-11-02 — see `overmind memory get homelab/ai-poc.md`.
 `facefusion` — FaceFusion web UI (`facefusion/facefusion:<ver>-cpu`, Gradio
 on 7860) at `facefusion.bgalhardo.internal` (internal gateway, LAN/VPN only),
 CPU on Hades. Models, caches and jobs on local-path PVC `facefusion-data`

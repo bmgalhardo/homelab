@@ -8,12 +8,12 @@ architecture, conventions, and open priorities in detail.
 
 Provisioning
 - Proxmox: hypervisor
-- Terraform: VM + Talos cluster provisioning (`infra/{olympus,hal9000}/terraform`)
+- Terraform: Talos cluster VM provisioning (`infra/{elysium,gaia}/terraform`)
 
 Platform
 - Kubernetes (Talos Linux) for apps — manifests in `kubernetes/`
-- Static Docker Compose per VM for core services (Vault, Postgres,
-  Authentik, Omni) — `infra/olympus/services/`
+- Core services (Vault, Postgres, Authentik, Omni) on gaia, a single-node
+  Talos cluster — `kubernetes/gaia/`, `infra/gaia/`
 
 Networking (K8s)
 - MetalLB: layer-2 load balancer
@@ -47,8 +47,8 @@ in a private context store.
 
 ## Repo layout
 
-- `infra/olympus/terraform/`, `infra/hal9000/terraform/` — VM/cluster provisioning
-- `infra/olympus/services/` — static compose files for the VM tier
+- `infra/elysium/terraform/`, `infra/gaia/terraform/` — Talos cluster VM provisioning
+- `infra/olympus/` — the Proxmox hosts and their LXCs
 - `kubernetes/` — manifests for the hal9000 cluster
 - `.agents/context/` — detailed, living infra docs (hardware, network,
   services, storage, deployment)

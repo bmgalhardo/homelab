@@ -16,12 +16,8 @@ Do not resurrect it without discussion.
 ```
 infra/
 ├── olympus/
-│   ├── terraform/         ← VM provisioning (Proxmox), kept — see below
-│   └── services/
-│       ├── vault/          ← retired VM 107 (stopped); Vault runs on gaia
-│       ├── authentik/      ← retired VM 103 (stopped); Authentik runs on gaia
-│       ├── postgres/       ← retired VM 201 (stopped); Postgres runs on gaia
-│       └── omni/           ← retired VM 100 (stopped); Omni runs on gaia
+│   ├── hosts/             ← agents on the Proxmox hosts (node-exporter, alloy, backups)
+│   └── services/          ← the LXCs: cerberus (kiosk), hephaestus (Blender)
 ├── athena/                ← athena logging+metrics stack (Pi4 node, not Olympus)
 │   ├── docker-compose.yml ← vault-agent + loki + prometheus + grafana + alloy
 │   ├── vault-agent/       ← agent config + cert/secret templates (node-side only)
@@ -44,10 +40,6 @@ gaia secrets archive (`infra/gaia/README.md`), never from git.
 as of 2026-09-07. Don't reintroduce it; the Proxmox API is reached directly
 with the `claude@pve!claude-readonly` token, see network.md.)
 
-`infra/olympus/terraform/configs.auto.tfvars.json` lists the Olympus VMs:
-`postgres`, `vault`, `authentik`, `omni`. (`tftp` removed 2026-09-08;
-`netboot` retired 2026-08-21 — both may linger in the drifted tfstate.)
-
 ### Access
 
 **There is no bastion (as of 2026-09-26).** `manager` was deleted
@@ -66,16 +58,10 @@ SSH — see AGENTS.md and network.md.
 
 ### Deploy / Update a Service
 
-```sh
-# From a workstation with an authorized key:
-scp infra/olympus/services/<service>/* root@<service>:/root/<service>/
-ssh root@<service> "cd /root/<service> && docker compose up -d"
-```
-
-Each VM's actual deployment directory is `/root/<service>/` (e.g.
-`/root/vault/`, `/root/postgres/`) — confirmed 2026-08-21 by pulling the
-live files directly, not assumed from any template. Never commit an
-`.asc` key (`.gitignore` excludes `infra/**/*.asc`).
+The compose stack on athena deploys as its README says
+(`infra/athena/README.md`). The LXCs deploy from their folders in
+`infra/olympus/services/`. Never commit an `.asc` key (`.gitignore`
+excludes `infra/**/*.asc`).
 
 ### Secrets
 
@@ -120,12 +106,6 @@ DNS + load balancer on the Pi 1. Configs live in `infra/hermes/`
 
 ## VM Provisioning (kept as Terraform)
 
-- `infra/olympus/terraform/` — Proxmox VMs for the Olympus (VM) tier:
-  vault, authentik, postgres, omni. `configs.auto.tfvars.json` is the
-  editable VM spec file (vmid, node, memory, cores, mac — not secret, safe
-  in git). `terraform.tfvars` (real Proxmox credentials) and
-  `terraform.tfstate*` are gitignored. **Read
-  `overmind memory get homelab/todos.md` "Full VM Provisioning" before running it.**
 - Talos VMs: `infra/elysium/terraform/` and `infra/gaia/terraform/`, one
   state each, both calling the shared module `infra/modules/talos-vm/`. Run
   them through `infra/tf.sh <stack> <args>`: it reads the Proxmox token

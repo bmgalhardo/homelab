@@ -81,8 +81,8 @@ ISP (MEO Thomson)
 ```
 pki_root (self-signed Root CA, 2025-07-01 → 2035-06-29)
   ├── pki_infra   — Intermediate CA "[infra]" (→ 2030-06-30)
-  │                 Leaf certs for VM/non-k8s services (Olympus tier,
-  │                 deployed via infra/olympus/services/, see deployment.md)
+  │                 Leaf certs issued outside cert-manager: athena (Vault
+  │                 Agent), proxmox, unifi, and Vault and Omni on gaia
   │                 Role: "internal" — allowed_domains=bgalhardo.internal,
   │                 allows subdomains + wildcards, max_ttl=360d
   │
@@ -96,14 +96,14 @@ pki_root (self-signed Root CA, 2025-07-01 → 2035-06-29)
 - **Renewal:** k8s certs renew via cert-manager; athena's leaf via its
   Vault Agent. Every other `pki_infra` leaf is issued by hand via
   `vault write pki_infra/issue/internal common_name=<host>.bgalhardo.internal`
-  and manually copied into each VM's `./certs/` (docker-compose volume,
-  see `infra/olympus/services/<name>/`).
+  and installed on its host by hand.
 - **Leaf cert status (as of 2026-08-21):** reissued 2026-08-20, valid to
   2027-08-15 (360d, the role's current max_ttl).
   | Host | Status |
   |------|--------|
-  | vault, proxmox, unifi, omni | ✅ Live, full chain verified against root CA |
-  | authentik | Moved to gaia 2026-11-29: cert-manager `pki_cert_manager` leaf, renewed automatically |
+  | proxmox, unifi | ✅ Live, full chain verified against root CA |
+  | vault, omni | On gaia: hand-issued `pki_infra` leaves in Secrets `vault-tls`, `omni-tls` (see services.md) |
+  | authentik, postgres | On gaia: cert-manager `pki_cert_manager` leaves, renewed automatically |
   | truenas | Cert issued, not yet installed — host is offline (power-managed) |
   | netboot | Retired — cert revoked in `pki_infra`, service no longer used |
 - **Root CA file:** committed at `infra/ca/root-ca.crt` and distributed from

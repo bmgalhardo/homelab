@@ -129,8 +129,8 @@ use `secretKeyRef`, never an inline password in `env:`.
   `.agents/context/`; incidents, root causes and open issues in
   the context store (`homelab/`). Same rule this file states about
   itself: keep it small, reference detailed docs, don't duplicate.
-- Terraform for VM provisioning (`infra/{olympus,elysium}/terraform`)
-- Static Docker Compose per VM for services (`infra/olympus/services/<name>/`)
+- Terraform for VM provisioning (`infra/{elysium,gaia}/terraform`)
+- Static Docker Compose per host for the few non-k8s services (`infra/athena/`)
 - K8s manifests in `kubernetes/`
 - **Any app or service with an `HTTPRoute` also gets an entry in the homepage
   dashboard** (`kubernetes/elysium/30-apps/system/homepage.yaml`, `services.yaml`):
@@ -141,11 +141,11 @@ use `secretKeyRef`, never an inline password in `env:`.
   everything else. See `.gitignore` before adding anything under `infra/`
 
 **File Organization:**
-- `infra/olympus/terraform/` — Proxmox VM provisioning (vault, authentik,
-  postgres, omni)
+- `infra/gaia/` — single-node Talos for the core services (Vault, Postgres,
+  Authentik, Omni): terraform, Talos config, bootstrap
 - `infra/elysium/terraform/` — Talos k8s cluster VM provisioning.
   `infra/hal9000/` is the retired predecessor — VMs stopped, not yet destroyed
-- `infra/olympus/services/` — static `docker-compose.yml` per VM service
+- `infra/olympus/services/` — the LXCs on the Proxmox hosts (cerberus, hephaestus)
 - `infra/athena/` — monitoring stack on the athena Pi4 (Loki, Prometheus, Grafana, Alloy)
 - `argus/` — argus, the daily report agent (Python, uv). Deploys to athena
 - `infra/olympus/hosts/` — agents on the Proxmox hosts themselves (node_exporter,

@@ -6,7 +6,7 @@ infra/**/terraform.tfvars
 infra/**/.terraform/
 infra/**/homelab-ca.yml
 
-# per-VM compose secrets (see infra/olympus/services/*/.env.example)
+# per-host compose secrets (see infra/**/.env.example)
 infra/**/.env
 !infra/**/.env.example
 infra/**/*.asc

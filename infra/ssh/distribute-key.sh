@@ -34,10 +34,6 @@ HOSTS=$(cat <<'EOF'
 192.168.1.197 apollo
 192.168.1.198 hades
 192.168.1.199 hermes
-192.168.1.171 omni
-192.168.1.173 vault
-192.168.1.174 authentik
-192.168.1.177 postgres
 EOF
 )
 

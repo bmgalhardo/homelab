@@ -39,9 +39,8 @@ Grafana `hosts/Rack power`. "Network & Pis" = feed − Apollo − Hades.
   - VM 1200 `gaia` (2 cores, 4.5 GB) — single-node Talos for the core services
     (Vault, Postgres, Authentik, Omni)
   - VM 101 `daedalus` (3 GB, remote agents)
-  - Stopped, `onboot 0`, replaced by gaia: VM 107 `vault`, VM 201 `postgres`,
-    VM 103 `authentik`, VM 100 `omni`. A running one is an incident: it would
-    claim its old address next to gaia's MetalLB.
+  - Stopped: VM 1000 `control-1` and VM 1004 `worker-1`, the cluster before
+    elysium. Kept until the mediacenter migration is done.
   - K8s workloads: see services.md
 - **Network:** Bridged to UDM (no bonding)
 - **RAM:** 15.4 GiB, memory-bound by design: ~0.9 GB available and ~4 GB of

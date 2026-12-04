@@ -34,10 +34,8 @@
   `VaultConnection` stays unhealthy and nothing syncs.
 
 Postgres moved to gaia on 2026-11-24, Authentik and Omni on 2026-11-29, Vault
-on 2026-12-02 (see below). VM 201 `postgres`, VM 103 `authentik`, VM 100
-`omni` and VM 107 `vault` are stopped with `onboot 0`. They must stay off: each
-would claim its old address (`.177`, `.174`, `.171`, `.173`) next to gaia's
-MetalLB.
+on 2026-12-02 (see below). Their old VMs were deleted on 2026-12-04; gaia's
+MetalLB holds their addresses (`.177`, `.174`, `.171`, `.173`).
 
 ## Inside K8s (gaia, Talos v1.14.1 — single node, core services)
 

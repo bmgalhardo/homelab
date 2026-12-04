@@ -47,6 +47,10 @@ data:
       drop_params: true
     general_settings:
       master_key: os.environ/LITELLM_MASTER_KEY
+      # The UI signs in through Authentik only; the master key still works for the API.
+      disable_password_login_when_sso_enabled: true
+    environment_variables:
+      AUTO_REDIRECT_UI_LOGIN_TO_SSO: "true"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -55,6 +59,8 @@ metadata:
   namespace: ai
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: litellm

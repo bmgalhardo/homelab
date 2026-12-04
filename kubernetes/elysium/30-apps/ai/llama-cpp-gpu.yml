@@ -4,7 +4,7 @@ metadata:
   name: llama-cpp-gpu
   namespace: ai
 spec:
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:

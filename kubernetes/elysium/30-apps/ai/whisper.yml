@@ -15,14 +15,13 @@ spec:
       labels:
         app: whisper
     spec:
-      runtimeClassName: nvidia
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
       initContainers:
       - name: fetch-model
-        image: ghcr.io/ggml-org/whisper.cpp:main-cuda-5527454cdb3e15d7e2b8a6e2afcb58cb61651fd2
+        image: ghcr.io/ggml-org/whisper.cpp:main-96ec4d9823e9d0211944172da35f9f29134af990
         command:
         - sh
         - -c
@@ -35,36 +34,31 @@ spec:
           fi
         env:
         - name: MODEL
-          value: ggml-base-q5_1.bin
+          value: ggml-small-q5_1.bin
         volumeMounts:
         - mountPath: /models
           name: models
       containers:
       - name: whisper
-        image: ghcr.io/ggml-org/whisper.cpp:main-cuda-5527454cdb3e15d7e2b8a6e2afcb58cb61651fd2
+        image: ghcr.io/ggml-org/whisper.cpp:main-96ec4d9823e9d0211944172da35f9f29134af990
         imagePullPolicy: IfNotPresent
-        workingDir: /tmp
         command: ["whisper-server"]
         args:
         - --model
-        - /models/ggml-base-q5_1.bin
+        - /models/ggml-small-q5_1.bin
         - --language
         - auto
         - --threads
-        - "3"
+        - "2"
         - --convert
+        - --tmp-dir
+        - /tmp
         - --inference-path
         - /v1/audio/transcriptions
         - --host
         - 0.0.0.0
         - --port
         - "8080"
-        env:
-        # The image puts the CUDA compat libcuda first, shadowing the host driver.
-        - name: LD_LIBRARY_PATH
-          value: /usr/local/nvidia/lib:/usr/local/nvidia/lib64
-        - name: CUDA_CACHE_PATH
-          value: /models/.nv
         ports:
         - name: http
           containerPort: 8080
@@ -74,12 +68,11 @@ spec:
           periodSeconds: 10
         resources:
           requests:
-            cpu: 500m
+            cpu: 100m
             memory: 512Mi
           limits:
-            cpu: "3"
-            memory: 2Gi
-            nvidia.com/gpu: 1
+            cpu: "2"
+            memory: 1Gi
         volumeMounts:
         - mountPath: /models
           name: models
@@ -102,7 +95,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 2Gi
+      storage: 1Gi
 ---
 apiVersion: v1
 kind: Service

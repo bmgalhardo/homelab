@@ -48,6 +48,10 @@ data:
         litellm_params:
           model: deepseek/deepseek-flash
           api_key: os.environ/DEEPSEEK_API_KEY
+      - model_name: ergo
+        litellm_params:
+          model: bedrock/converse/global.amazon.ergo-1.0
+          aws_region_name: os.environ/AWS_REGION_NAME
     litellm_settings:
       fallbacks: [{ "qwen-gpu": ["llama-mini"] }]
       callbacks: ["prometheus"]
@@ -121,6 +125,13 @@ spec:
             secretKeyRef:
               name: litellm-secrets
               key: deepseek_api_key
+        - name: AWS_REGION_NAME
+          value: eu-south-2
+        - name: AWS_BEARER_TOKEN_BEDROCK
+          valueFrom:
+            secretKeyRef:
+              name: litellm-secrets
+              key: aws_bearer_token_bedrock
         - name: TYPESAFE_API_KEY
           valueFrom:
             secretKeyRef:

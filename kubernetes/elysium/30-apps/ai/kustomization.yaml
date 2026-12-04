@@ -13,7 +13,7 @@ resources:
   - postgres-ca.yaml
 
 patches:
-  - target: { kind: Deployment, name: llama-cpp|openwebui|facefusion }
+  - target: { kind: Deployment, name: llama-cpp|openwebui|facefusion|whisper }
     patch: |
       - op: add
         path: /spec/template/spec/nodeSelector
@@ -28,7 +28,7 @@ patches:
       - op: add
         path: /spec/template/spec/nodeSelector
         value: { homelab/node: apollo }
-  - target: { kind: Deployment, name: llama-cpp-gpu|whisper }
+  - target: { kind: Deployment, name: llama-cpp-gpu }
     patch: |
       - op: add
         path: /spec/template/spec/nodeSelector

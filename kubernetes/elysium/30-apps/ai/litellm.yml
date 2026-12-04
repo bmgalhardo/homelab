@@ -113,6 +113,41 @@ spec:
             secretKeyRef:
               name: litellm-secrets
               key: typesafe_api_key
+        # SSO for the admin UI: Authentik OIDC, application slug lite-llm.
+        - name: PROXY_BASE_URL
+          value: https://litellm.bgalhardo.internal
+        - name: GENERIC_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: litellm-secrets
+              key: oidc_client_id
+        - name: GENERIC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: litellm-secrets
+              key: oidc_client_secret
+        - name: GENERIC_AUTHORIZATION_ENDPOINT
+          value: https://authentik.bgalhardo.internal/application/o/authorize/
+        - name: GENERIC_TOKEN_ENDPOINT
+          value: https://authentik.bgalhardo.internal/application/o/token/
+        - name: GENERIC_USERINFO_ENDPOINT
+          value: https://authentik.bgalhardo.internal/application/o/userinfo/
+        - name: GENERIC_SCOPE
+          value: openid email profile
+        - name: GENERIC_USER_ID_ATTRIBUTE
+          value: preferred_username
+        # LiteLLM roles from Authentik groups (the `groups` claim).
+        - name: GENERIC_ROLE_MAPPINGS_GROUP_CLAIM
+          value: groups
+        - name: GENERIC_ROLE_MAPPINGS_ROLES
+          value: "{'proxy_admin': ['authentik Admins']}"
+        - name: GENERIC_ROLE_MAPPINGS_DEFAULT_ROLE
+          value: internal_user_viewer
+        # Public CAs plus the homelab root CA, for the calls to Authentik.
+        - name: SSL_CERT_FILE
+          value: /ca-bundle/ca-bundle.crt
+        - name: REQUESTS_CA_BUNDLE
+          value: /ca-bundle/ca-bundle.crt
         volumeMounts:
         - mountPath: /app/config.yaml
           name: litellm-config
@@ -120,7 +155,22 @@ spec:
         - mountPath: /certs
           name: postgres-ca
           readOnly: true
+        - mountPath: /ca-bundle
+          name: ca-bundle
+          readOnly: true
+      initContainers:
+      - name: ca-bundle
+        image: ghcr.io/berriai/litellm:v1.103.0
+        command: ["sh", "-c", "cat /etc/ssl/certs/ca-certificates.crt /certs/ca.crt > /ca-bundle/ca-bundle.crt"]
+        volumeMounts:
+        - mountPath: /certs
+          name: postgres-ca
+          readOnly: true
+        - mountPath: /ca-bundle
+          name: ca-bundle
       volumes:
+      - name: ca-bundle
+        emptyDir: {}
       - name: litellm-config
         configMap:
           name: litellm-config

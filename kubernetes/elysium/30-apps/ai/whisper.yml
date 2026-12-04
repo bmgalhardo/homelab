@@ -1,0 +1,117 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whisper
+  namespace: ai
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: whisper
+  template:
+    metadata:
+      labels:
+        app: whisper
+    spec:
+      runtimeClassName: nvidia
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      initContainers:
+      - name: fetch-model
+        image: ghcr.io/ggml-org/whisper.cpp:main-cuda-5527454cdb3e15d7e2b8a6e2afcb58cb61651fd2
+        command:
+        - sh
+        - -c
+        - |
+          set -e
+          f=/models/$MODEL
+          if [ ! -s "$f" ]; then
+            curl -fL --retry 3 -o "$f.part" "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$MODEL"
+            mv "$f.part" "$f"
+          fi
+        env:
+        - name: MODEL
+          value: ggml-base-q5_1.bin
+        volumeMounts:
+        - mountPath: /models
+          name: models
+      containers:
+      - name: whisper
+        image: ghcr.io/ggml-org/whisper.cpp:main-cuda-5527454cdb3e15d7e2b8a6e2afcb58cb61651fd2
+        imagePullPolicy: IfNotPresent
+        workingDir: /tmp
+        command: ["whisper-server"]
+        args:
+        - --model
+        - /models/ggml-base-q5_1.bin
+        - --language
+        - auto
+        - --threads
+        - "3"
+        - --convert
+        - --inference-path
+        - /v1/audio/transcriptions
+        - --host
+        - 0.0.0.0
+        - --port
+        - "8080"
+        env:
+        # The image puts the CUDA compat libcuda first, shadowing the host driver.
+        - name: LD_LIBRARY_PATH
+          value: /usr/local/nvidia/lib:/usr/local/nvidia/lib64
+        - name: CUDA_CACHE_PATH
+          value: /models/.nv
+        ports:
+        - name: http
+          containerPort: 8080
+        readinessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 500m
+            memory: 512Mi
+          limits:
+            cpu: "3"
+            memory: 2Gi
+            nvidia.com/gpu: 1
+        volumeMounts:
+        - mountPath: /models
+          name: models
+        - mountPath: /tmp
+          name: tmp
+      volumes:
+      - name: models
+        persistentVolumeClaim:
+          claimName: whisper-models
+      - name: tmp
+        emptyDir: {}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: whisper-models
+  namespace: ai
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: whisper
+  namespace: ai
+spec:
+  selector:
+    app: whisper
+  ports:
+    - name: http
+      port: 8080

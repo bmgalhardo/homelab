@@ -21,6 +21,13 @@ data:
           model: openai/qwen2.5-1.5b
           api_base: http://llama-cpp-gpu.ai.svc.cluster.local:8080/v1
           api_key: none
+      - model_name: whisper
+        litellm_params:
+          model: openai/whisper-base
+          api_base: http://whisper.ai.svc.cluster.local:8080/v1
+          api_key: none
+        model_info:
+          mode: audio_transcription
       - model_name: claude-fable-5-1
         litellm_params:
           model: anthropic/claude-fable-5-1

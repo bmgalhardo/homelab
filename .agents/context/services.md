@@ -151,7 +151,13 @@ cache on `local-path`. Hades `photos-mirror` pulls the library into
 ### ai — running
 `llama-cpp` (CPU, chat + embed containers), `llama-cpp-gpu` (GPU node,
 Pending while it's off), `litellm` (gateway, pinned to Apollo so it outlives Hades; falls back from
-`qwen-gpu` to CPU `llama-mini`), `openwebui`. Replaced Ollama 2026-11-02 — see `overmind memory get homelab/ai-poc.md`.
+`qwen-gpu` to CPU `llama-mini`), `openwebui`.
+`whisper` (whisper.cpp `whisper-server`, GPU node, `ggml-base-q5_1`, language
+auto) serves `/v1/audio/transcriptions`; LiteLLM exposes it as model `whisper`.
+Image `main-cuda-5527454c…`, the last upstream build on CUDA 12 (later ones
+target sm_75+); the 750 Ti runs its sm_50 PTX by JIT, cached in the models PVC.
+It shares the one GPU with `llama-cpp-gpu`: one of the two runs at a time,
+swapped by `replicas` in git (`qwen-gpu` falls back to `llama-mini` meanwhile). Replaced Ollama 2026-11-02 — see `overmind memory get homelab/ai-poc.md`.
 `facefusion` — FaceFusion web UI (`facefusion/facefusion:<ver>-cpu`, Gradio
 on 7860) at `facefusion.bgalhardo.internal` (internal gateway, LAN/VPN only),
 CPU on Hades. Models, caches and jobs on local-path PVC `facefusion-data`

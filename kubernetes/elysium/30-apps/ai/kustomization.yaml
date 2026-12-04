@@ -9,6 +9,7 @@ resources:
   - litellm.yml
   - openwebui.yml
   - facefusion.yml
+  - whisper.yml
   - postgres-ca.yaml
 
 patches:
@@ -27,7 +28,7 @@ patches:
       - op: add
         path: /spec/template/spec/nodeSelector
         value: { homelab/node: apollo }
-  - target: { kind: Deployment, name: llama-cpp-gpu }
+  - target: { kind: Deployment, name: llama-cpp-gpu|whisper }
     patch: |
       - op: add
         path: /spec/template/spec/nodeSelector

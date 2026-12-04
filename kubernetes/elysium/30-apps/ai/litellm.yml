@@ -37,9 +37,9 @@ data:
         litellm_params:
           model: anthropic/claude-haiku-4-5
           api_key: os.environ/ANTHROPIC_API_KEY
-      - model_name: deepseek/*
+      - model_name: deepseek/deepseek-v4-flash
         litellm_params:
-          model: deepseek/*
+          model: deepseek/deepseek-flash
           api_key: os.environ/DEEPSEEK_API_KEY
     litellm_settings:
       fallbacks: [{ "qwen-gpu": ["llama-mini"] }]

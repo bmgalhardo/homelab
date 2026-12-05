@@ -5,7 +5,34 @@ metadata:
   namespace: metallb-system
 spec:
   addresses:
-    - 192.168.1.200-192.168.1.210
+    - 192.168.1.200-192.168.1.204
+    - 192.168.1.206-192.168.1.210
+---
+# Hades-only services (Plex) announced from elysium-hades, so
+# externalTrafficPolicy Local works and they keep the client IP.
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: hades
+  namespace: metallb-system
+spec:
+  addresses:
+    - 192.168.1.205/32
+  autoAssign: false
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: hades
+  namespace: metallb-system
+spec:
+  ipAddressPools:
+    - hades
+  nodeSelectors:
+    - matchExpressions:
+        - key: homelab/node
+          operator: In
+          values: [hades]
 ---
 apiVersion: metallb.io/v1beta1
 kind: L2Advertisement

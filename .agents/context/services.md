@@ -223,8 +223,8 @@ openwakeword, babybuddy, kiosk-server.
 `kubernetes/elysium/30-apps/mediacenter/`, every Deployment pinned to Hades
 (the media shares are virtiofs on `elysium-hades` only). Hades off → all
 Pending, expected. Live since 2026-12-05: `sabnzbd`, `sonarr`, `radarr`,
-`prowlarr`, at `<app>.bgalhardo.internal`. `overseerr.yaml` sits in the folder,
-not yet listed in its kustomization; `plex.yaml` is not yet in git.
+`prowlarr`, `plex`, at `<app>.bgalhardo.internal`. `overseerr.yaml` sits in the
+folder, not yet listed in its kustomization.
 - `sabnzbd` — `/config` on local-path PVC `sabnzbd-config`. Downloads to
   `/downloads/{incomplete,complete}` (virtiofs `downloads`, same disk as
   `movies`, so movie imports hardlink). No login by choice (LAN/VPN only).
@@ -240,8 +240,12 @@ not yet listed in its kustomization; `plex.yaml` is not yet in git.
   `kv/hal9000/<app>` holds the old `config.xml`). `/config` is
   an `emptyDir` (posters, logs). A postStart hook on sonarr/radarr refreshes
   every series/movie, which re-downloads metadata and covers.
-- `plex` (when listed) — `plex.bgalhardo.com` on the parked `external` Gateway,
-  libraries at `/series` and `/movies`, `/config` on PVC `plex-config`.
+- `plex` — `plex.bgalhardo.internal` on the internal Gateway until the
+  `external` Gateway is deployed (then `plex.bgalhardo.com`). Libraries at
+  `/series` and `/movies`, `/config` on local-path PVC `plex-config` (SQLite).
+  Restored from `plex-2026-09-09.tar`, whose library DB dates from 2025-03.
+  That archive is truncated inside `Metadata/` (both copies); the databases
+  are complete and Plex re-fetches the missing artwork.
 - Restore: `plex` and `sabnzbd` have a `restore` init container. When `/config`
   is empty it extracts the newest `plex-*.tar` / `sabnzbd-*.tar` from
   `downloads/.restore/` (Hades `/mnt/movies/Downloads/.restore/`), which holds

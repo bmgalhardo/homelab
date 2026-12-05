@@ -24,6 +24,7 @@
 | mosquitto (MQTT :1883) | **192.168.1.202** (MetalLB, pinned by annotation) | k8s `home` | Broker — Shellys point here by IP |
 | ibgateway.bgalhardo.internal | **192.168.1.203** (MetalLB, pinned by annotation) `:4002` | k8s `trading` | IB Gateway, paper API |
 | git-ssh.bgalhardo.internal | **192.168.1.204** (MetalLB, pinned by annotation) `:22` → pod `:2222` | k8s `forgejo` | Forgejo built-in SSH (git clone/push) |
+| plex (LAN :32400) | **192.168.1.205** (MetalLB pool `hades`, announced from elysium-hades only, `externalTrafficPolicy: Local`) | k8s `mediacenter` | Plex direct LAN access; advertised as `192-168-1-205.<hash>.plex.direct:32400` |
 | openwebui.bgalhardo.internal | Gateway `internal` → 192.168.1.200 | k8s `ai` | Open WebUI |
 | litellm.bgalhardo.internal | Gateway `internal` → 192.168.1.200 | k8s `ai` | LiteLLM proxy |
 | projects.bgalhardo.internal | Gateway `internal` → 192.168.1.200 | k8s `system` | Project builds, docs, review mocks |

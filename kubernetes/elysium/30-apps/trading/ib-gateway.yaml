@@ -40,7 +40,7 @@ metadata:
   name: ib-gateway
   namespace: trading
 spec:
-  replicas: 1
+  replicas: 0  # scaled down 2026-12-05: CreateContainerConfigError, frees Apollo
   strategy:
     type: Recreate
   selector:

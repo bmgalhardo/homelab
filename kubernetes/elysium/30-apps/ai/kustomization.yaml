@@ -13,7 +13,7 @@ resources:
   - postgres-ca.yaml
 
 patches:
-  - target: { kind: Deployment, name: llama-cpp|openwebui|facefusion|whisper }
+  - target: { kind: Deployment, name: llama-cpp|openwebui|facefusion|whisper|litellm }
     patch: |
       - op: add
         path: /spec/template/spec/nodeSelector
@@ -23,11 +23,6 @@ patches:
         value:
           - { key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute }
           - { key: node.kubernetes.io/not-ready,  operator: Exists, effect: NoExecute }
-  - target: { kind: Deployment, name: litellm }
-    patch: |
-      - op: add
-        path: /spec/template/spec/nodeSelector
-        value: { homelab/node: apollo }
   - target: { kind: Deployment, name: llama-cpp-gpu }
     patch: |
       - op: add

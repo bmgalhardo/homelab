@@ -113,6 +113,10 @@ data:
           icon: plex.png
           href: http://192.168.1.205:32400/web
           siteMonitor: http://plex-lan.mediacenter:32400
+      - Seerr:
+          icon: seerr.png
+          href: https://seerr.bgalhardo.internal
+          siteMonitor: http://seerr.mediacenter:5055
       - Sonarr:
           icon: sonarr.png
           href: https://sonarr.bgalhardo.internal

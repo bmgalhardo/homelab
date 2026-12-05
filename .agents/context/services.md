@@ -223,8 +223,8 @@ openwakeword, babybuddy, kiosk-server.
 `kubernetes/elysium/30-apps/mediacenter/`, every Deployment pinned to Hades
 (the media shares are virtiofs on `elysium-hades` only). Hades off → all
 Pending, expected. Live since 2026-12-05: `sabnzbd`, `sonarr`, `radarr`,
-`prowlarr` at `<app>.bgalhardo.internal`; `plex` at `http://192.168.1.205:32400/web`.
-No Overseerr (dropped).
+`prowlarr`, `seerr` at `<app>.bgalhardo.internal`; `plex` at
+`http://192.168.1.205:32400/web`.
 - `sabnzbd` — `/config` on local-path PVC `sabnzbd-config`. Downloads to
   `/downloads/{incomplete,complete}` (virtiofs `downloads`, same disk as
   `movies`, so movie imports hardlink). No login by choice (LAN/VPN only).
@@ -240,6 +240,8 @@ No Overseerr (dropped).
   `kv/hal9000/<app>` holds the old `config.xml`). `/config` is
   an `emptyDir` (posters, logs). A postStart hook on sonarr/radarr refreshes
   every series/movie, which re-downloads metadata and covers.
+- `seerr` — requests (successor of the archived Overseerr), fresh install
+  2026-12-05. SQLite in `/app/config` on local-path PVC `seerr-config`.
 - `plex` — no HTTPRoute: only the LoadBalancer `plex-lan` (192.168.1.205:32400,
   see network.md). LAN clients skip sign-in (`allowedNetworks` 192.168.1.0/24);
   through a Gateway Plex would see every client as WAN. Libraries at

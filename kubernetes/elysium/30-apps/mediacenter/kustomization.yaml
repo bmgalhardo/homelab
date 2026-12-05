@@ -10,6 +10,7 @@ resources:
   - sonarr.yaml
   - radarr.yaml
   - prowlarr.yaml
+  - plex.yaml
 
 patches:
   - target: { kind: Deployment }

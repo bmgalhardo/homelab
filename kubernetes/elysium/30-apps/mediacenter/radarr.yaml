@@ -1,0 +1,141 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: radarr
+spec:
+  selector:
+    app: radarr
+  ports:
+  - name: http
+    port: 7878
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: radarr
+spec:
+  hostnames:
+  - radarr.bgalhardo.internal
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: internal
+    sectionName: https
+    namespace: system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: radarr
+      port: 7878
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: radarr-secrets
+spec:
+  type: kv-v2
+  mount: kv
+  path: apps/radarr
+  destination:
+    name: radarr-secrets
+    create: true
+  refreshAfter: 30s
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: radarr
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: radarr
+  template:
+    metadata:
+      labels:
+        app: radarr
+    spec:
+      containers:
+      - name: radarr
+        image: lscr.io/linuxserver/radarr:7.0.3.10918-ls328
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: PUID
+          value: "1000"
+        - name: PGID
+          value: "1000"
+        - name: TZ
+          value: Europe/Lisbon
+        - name: RADARR__AUTH__APIKEY
+          valueFrom:
+            secretKeyRef:
+              name: radarr-secrets
+              key: api_key
+        - name: RADARR__AUTH__METHOD
+          value: Forms
+        - name: RADARR__POSTGRES__MAINDBCONNECTIONSTRING
+          value: Host=postgres.bgalhardo.internal;Port=5432;Database=radarr-main;Username=radarr;SSL Mode=VerifyFull;Root Certificate=/certs/ca.crt
+        - name: RADARR__POSTGRES__LOGDBCONNECTIONSTRING
+          value: Host=postgres.bgalhardo.internal;Port=5432;Database=radarr-log;Username=radarr;SSL Mode=VerifyFull;Root Certificate=/certs/ca.crt
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: radarr-secrets
+              key: db_password
+        ports:
+        - name: http
+          containerPort: 7878
+        lifecycle:
+          postStart:
+            exec:
+              command:
+              - sh
+              - -c
+              - |
+                for i in $(seq 60); do curl -sf localhost:7878/ping >/dev/null && break; sleep 5; done
+                h="X-Api-Key: $RADARR__AUTH__APIKEY"
+                ids=$(curl -s -m 30 -H "$h" localhost:7878/api/v3/movie | jq -c '[.[].id]')
+                curl -s -m 30 -XPOST -H "$h" -H "Content-Type: application/json" \
+                  -d "{\"name\":\"RefreshMovie\",\"movieIds\":$ids}" localhost:7878/api/v3/command >/dev/null
+        livenessProbe:
+          httpGet:
+            path: /ping
+            port: 7878
+          initialDelaySeconds: 30
+          periodSeconds: 20
+        resources:
+          requests:
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+        volumeMounts:
+        - mountPath: /config
+          name: config
+        - mountPath: /certs
+          name: ca
+          readOnly: true
+        - mountPath: /downloads
+          name: downloads
+        - mountPath: /movies
+          name: movies
+      volumes:
+      - name: config
+        emptyDir:
+          sizeLimit: 2Gi
+      - name: ca
+        secret:
+          secretName: postgres-ca
+          items:
+          - key: ca
+            path: ca.crt
+      - name: downloads
+        persistentVolumeClaim:
+          claimName: downloads
+      - name: movies
+        persistentVolumeClaim:
+          claimName: movies

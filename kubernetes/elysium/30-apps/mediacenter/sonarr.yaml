@@ -1,0 +1,141 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sonarr
+spec:
+  selector:
+    app: sonarr
+  ports:
+  - name: http
+    port: 8989
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sonarr
+spec:
+  hostnames:
+  - sonarr.bgalhardo.internal
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: internal
+    sectionName: https
+    namespace: system
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: sonarr
+      port: 8989
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: sonarr-secrets
+spec:
+  type: kv-v2
+  mount: kv
+  path: apps/sonarr
+  destination:
+    name: sonarr-secrets
+    create: true
+  refreshAfter: 30s
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sonarr
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: sonarr
+  template:
+    metadata:
+      labels:
+        app: sonarr
+    spec:
+      containers:
+      - name: sonarr
+        image: lscr.io/linuxserver/sonarr:develop-5.0.0.3041-ls212
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: PUID
+          value: "1000"
+        - name: PGID
+          value: "1000"
+        - name: TZ
+          value: Europe/Lisbon
+        - name: SONARR__AUTH__APIKEY
+          valueFrom:
+            secretKeyRef:
+              name: sonarr-secrets
+              key: api_key
+        - name: SONARR__AUTH__METHOD
+          value: Forms
+        - name: SONARR__POSTGRES__MAINDBCONNECTIONSTRING
+          value: Host=postgres.bgalhardo.internal;Port=5432;Database=sonarr-main;Username=sonarr;SSL Mode=VerifyFull;Root Certificate=/certs/ca.crt
+        - name: SONARR__POSTGRES__LOGDBCONNECTIONSTRING
+          value: Host=postgres.bgalhardo.internal;Port=5432;Database=sonarr-log;Username=sonarr;SSL Mode=VerifyFull;Root Certificate=/certs/ca.crt
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: sonarr-secrets
+              key: db_password
+        ports:
+        - name: http
+          containerPort: 8989
+        lifecycle:
+          postStart:
+            exec:
+              command:
+              - sh
+              - -c
+              - |
+                for i in $(seq 60); do curl -sf localhost:8989/ping >/dev/null && break; sleep 5; done
+                h="X-Api-Key: $SONARR__AUTH__APIKEY"
+                ids=$(curl -s -m 30 -H "$h" localhost:8989/api/v3/series | jq -c '[.[].id]')
+                curl -s -m 30 -XPOST -H "$h" -H "Content-Type: application/json" \
+                  -d "{\"name\":\"RefreshSeries\",\"seriesIds\":$ids}" localhost:8989/api/v3/command >/dev/null
+        livenessProbe:
+          httpGet:
+            path: /ping
+            port: 8989
+          initialDelaySeconds: 30
+          periodSeconds: 20
+        resources:
+          requests:
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+        volumeMounts:
+        - mountPath: /config
+          name: config
+        - mountPath: /certs
+          name: ca
+          readOnly: true
+        - mountPath: /downloads
+          name: downloads
+        - mountPath: /series
+          name: series
+      volumes:
+      - name: config
+        emptyDir:
+          sizeLimit: 2Gi
+      - name: ca
+        secret:
+          secretName: postgres-ca
+          items:
+          - key: ca
+            path: ca.crt
+      - name: downloads
+        persistentVolumeClaim:
+          claimName: downloads
+      - name: series
+        persistentVolumeClaim:
+          claimName: series

@@ -65,12 +65,18 @@ spec:
         - -c
         - |
           set -e
-          if [ -e /config/sabnzbd.ini ]; then exit 0; fi
+          ini=/config/sabnzbd.ini
           tar=$(ls /restore/sabnzbd-*.tar 2>/dev/null | tail -1)
-          if [ -z "$tar" ]; then exit 0; fi
-          echo "restoring $tar"
-          tar xf "$tar" -C /config
-          chown -R 1000:1000 /config
+          if [ ! -e $ini ] && [ -n "$tar" ]; then
+            echo "restoring $tar"
+            tar xf "$tar" -C /config
+            chown -R 1000:1000 /config
+          fi
+          # A restored ini keeps its old host_whitelist; HOST_WHITELIST_ENTRIES
+          # does not override it.
+          if [ -e $ini ] && ! grep -q '^host_whitelist = .*sabnzbd.bgalhardo.internal' $ini; then
+            sed -i 's/^host_whitelist = .*/host_whitelist = sabnzbd.bgalhardo.internal, sabnzbd.mediacenter, sabnzbd/' $ini
+          fi
         volumeMounts:
         - mountPath: /config
           name: config

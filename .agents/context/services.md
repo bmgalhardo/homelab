@@ -223,8 +223,7 @@ openwakeword, babybuddy, kiosk-server.
 `kubernetes/elysium/30-apps/mediacenter/`, every Deployment pinned to Hades
 (the media shares are virtiofs on `elysium-hades` only). Hades off → all
 Pending, expected. Live since 2026-12-05: `sabnzbd`, `sonarr`, `radarr`,
-`prowlarr`, `plex`, at `<app>.bgalhardo.internal`. `overseerr.yaml` sits in the
-folder, not yet listed in its kustomization.
+`prowlarr`, `plex`, at `<app>.bgalhardo.internal`. No Overseerr (dropped).
 - `sabnzbd` — `/config` on local-path PVC `sabnzbd-config`. Downloads to
   `/downloads/{incomplete,complete}` (virtiofs `downloads`, same disk as
   `movies`, so movie imports hardlink). No login by choice (LAN/VPN only).

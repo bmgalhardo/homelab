@@ -111,12 +111,8 @@ data:
     - Mediacenter:
       - Plex:
           icon: plex.png
-          href: https://plex.bgalhardo.com
+          href: https://plex.bgalhardo.internal
           siteMonitor: http://plex.mediacenter:32400
-      - Overseerr:
-          icon: overseerr.png
-          href: https://overseerr.bgalhardo.internal
-          siteMonitor: http://overseerr.mediacenter:5055
       - Sonarr:
           icon: sonarr.png
           href: https://sonarr.bgalhardo.internal

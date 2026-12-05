@@ -19,6 +19,23 @@ spec:
   - name: http
     port: 32400
 ---
+# Direct LAN access for Plex apps. externalTrafficPolicy Local keeps the client
+# IP, so allowedNetworks (192.168.1.0/24) applies and Plex counts it as LAN.
+apiVersion: v1
+kind: Service
+metadata:
+  name: plex-lan
+  annotations:
+    metallb.io/loadBalancerIPs: 192.168.1.205
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector:
+    app: plex
+  ports:
+  - name: http
+    port: 32400
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -91,7 +108,7 @@ spec:
         - name: TZ
           value: Europe/Lisbon
         - name: ADVERTISE_IP
-          value: https://plex.bgalhardo.internal:443
+          value: https://192-168-1-205.3503f924ad0f4fcea9e342d467ee9cf4.plex.direct:32400,https://plex.bgalhardo.internal:443
         ports:
         - name: http
           containerPort: 32400

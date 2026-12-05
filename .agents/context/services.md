@@ -62,7 +62,8 @@ Immich), 15Gi local-path. Source `kubernetes/gaia/30-apps/postgres/`.
 (`hostnossl … reject`); only the local socket in the pod is plain.
 - **Databases/roles:** imported from the old VM: `authentik`, `babybuddy`,
   `forgejo`, `homeassistant`, `immich`, `litellm`, `openwebui`,
-  `{prowlarr,radarr,sonarr}-{main,log}`, each owned by its app role. `immich` is
+  `{prowlarr,radarr,sonarr}-{main,log}`, `seerr` (created 2026-12-05), each
+  owned by its app role. `immich` is
   a managed role with SUPERUSER (it manages its own extensions). Passwords are
   the apps' own (Vault `kv/apps/<app>` → `db_password`), set in the database,
   not by CNPG.
@@ -241,7 +242,9 @@ Pending, expected. Live since 2026-12-05: `sabnzbd`, `sonarr`, `radarr`,
   an `emptyDir` (posters, logs). A postStart hook on sonarr/radarr refreshes
   every series/movie, which re-downloads metadata and covers.
 - `seerr` — requests (successor of the archived Overseerr), fresh install
-  2026-12-05. SQLite in `/app/config` on local-path PVC `seerr-config`.
+  2026-12-05. Data in gaia's Postgres (database and role `seerr`, TLS against
+  the root CA, password in Vault `kv/apps/seerr` → `db_password`);
+  `settings.json` in `/app/config` on local-path PVC `seerr-config`.
 - `plex` — no HTTPRoute: only the LoadBalancer `plex-lan` (192.168.1.205:32400,
   see network.md). LAN clients skip sign-in (`allowedNetworks` 192.168.1.0/24);
   through a Gateway Plex would see every client as WAN. Libraries at

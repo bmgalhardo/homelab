@@ -41,6 +41,19 @@ spec:
     - name: seerr
       port: 5055
 ---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: seerr-secrets
+spec:
+  type: kv-v2
+  mount: kv
+  path: apps/seerr
+  destination:
+    name: seerr-secrets
+    create: true
+  refreshAfter: 30s
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -70,6 +83,24 @@ spec:
           value: Europe/Lisbon
         - name: LOG_LEVEL
           value: info
+        # Data in gaia's Postgres; settings.json stays in /app/config.
+        - name: DB_TYPE
+          value: postgres
+        - name: DB_HOST
+          value: postgres.bgalhardo.internal
+        - name: DB_USER
+          value: seerr
+        - name: DB_NAME
+          value: seerr
+        - name: DB_PASS
+          valueFrom:
+            secretKeyRef:
+              name: seerr-secrets
+              key: db_password
+        - name: DB_USE_SSL
+          value: "true"
+        - name: DB_SSL_CA_FILE
+          value: /certs/ca.crt
         ports:
         - name: http
           containerPort: 5055
@@ -87,7 +118,16 @@ spec:
         volumeMounts:
         - mountPath: /app/config
           name: config
+        - mountPath: /certs
+          name: ca
+          readOnly: true
       volumes:
       - name: config
         persistentVolumeClaim:
           claimName: seerr-config
+      - name: ca
+        secret:
+          secretName: postgres-ca
+          items:
+          - key: ca
+            path: ca.crt

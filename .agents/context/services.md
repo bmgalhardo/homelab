@@ -222,18 +222,22 @@ openwakeword, babybuddy, kiosk-server.
 ### mediacenter
 `kubernetes/elysium/30-apps/mediacenter/`, every Deployment pinned to Hades
 (the media shares are virtiofs on `elysium-hades` only). Hades off → all
-Pending, expected. Deployed: `sabnzbd`, `sonarr`, `radarr`, `prowlarr`, at
-`<app>.bgalhardo.internal`. `plex.yaml` and `overseerr.yaml` sit in the folder,
-not yet listed in its kustomization.
+Pending, expected. Live since 2026-12-05: `sabnzbd`, `sonarr`, `radarr`,
+`prowlarr`, at `<app>.bgalhardo.internal`. `overseerr.yaml` sits in the folder,
+not yet listed in its kustomization; `plex.yaml` is not yet in git.
 - `sabnzbd` — `/config` on local-path PVC `sabnzbd-config`. Downloads to
   `/downloads/{incomplete,complete}` (virtiofs `downloads`, same disk as
-  `movies`, so movie imports hardlink).
+  `movies`, so movie imports hardlink). No login by choice (LAN/VPN only).
+  The restore init container also forces `host_whitelist` on every start: a
+  restored ini keeps its old one and ignores `HOST_WHITELIST_ENTRIES`.
 - `sonarr` (v5, linuxserver `develop` channel), `radarr`, `prowlarr` —
   stateless. Their state is in gaia's Postgres (`<app>-main`, `<app>-log`,
   owner `<app>`), reached over TLS with `SSL Mode=VerifyFull` against the
   internal root CA (`kv/infra/root-ca`). No `config.xml`: settings come from
   `<APP>__AUTH__*` / `<APP>__POSTGRES__*` env vars, the password from
-  `PGPASSWORD`. Vault `kv/apps/<app>` → `api_key`, `db_password`. `/config` is
+  `PGPASSWORD`. Vault `kv/apps/<app>` → `api_key`, `db_password` (the API keys
+  are the hal9000 ones, so the apps' links to each other still work;
+  `kv/hal9000/<app>` holds the old `config.xml`). `/config` is
   an `emptyDir` (posters, logs). A postStart hook on sonarr/radarr refreshes
   every series/movie, which re-downloads metadata and covers.
 - `plex` (when listed) — `plex.bgalhardo.com` on the parked `external` Gateway,

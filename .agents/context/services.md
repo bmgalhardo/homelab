@@ -245,6 +245,14 @@ Pending, expected. Live since 2026-12-05: `sabnzbd`, `sonarr`, `radarr`,
   2026-12-05. Data in gaia's Postgres (database and role `seerr`, TLS against
   the root CA, password in Vault `kv/apps/seerr` → `db_password`);
   `settings.json` in `/app/config` on local-path PVC `seerr-config`.
+- `kometa` — CronJob (05:00) that syncs the Plex franchise collections (MCU,
+  Star Wars, X-Men, Indiana Jones, DC Animated, LEGO; Marvel TV in shows) and
+  adds missing titles to Radarr/Sonarr. Rules in `mediacenter/kometa/*.yml`;
+  secrets `kv/apps/kometa` (`tmdb_api_key`, `plex_token`) plus the arr
+  `api_key`s. Other Plex collections (Ghibli, Tarantino, Matrix) are manual.
+  Run now: `kubectl -n mediacenter create job --from=cronjob/kometa kometa-now`.
+- Size caps: 720p/1080p max 100 MB/min (Radarr quality definitions; Sonarr 5
+  keeps sizes in the quality profile), Bluray-1080p 150, 1080p min 35.
 - `plex` — no HTTPRoute: only the LoadBalancer `plex-lan` (192.168.1.205:32400,
   see network.md). LAN clients skip sign-in (`allowedNetworks` 192.168.1.0/24);
   through a Gateway Plex would see every client as WAN. Libraries at

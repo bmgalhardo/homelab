@@ -1,0 +1,44 @@
+collections:
+  # Marvel Studios canon: films, specials, One-Shots, Team Thor. Future
+  # releases join by the rule. Excluded: making-of/podcast items and the
+  # I Am Groot shorts (they are episodes of the I Am Groot series).
+  MCU:
+    tmdb_discover:
+      with_keywords: 180547
+      with_companies: 420
+      without_genres: 99
+      sort_by: primary_release_date.asc
+      limit: 500
+    ignore_ids: [758025, 1823245, 1010818, 1010819, 1010820, 1010821, 1010823]
+    collection_order: release
+    radarr_add_missing: true
+  Star Wars:
+    tmdb_collection: 10
+    tmdb_movie: [330459, 348350, 12180]
+    collection_order: release
+    radarr_add_missing: true
+  X-Men:
+    tmdb_collection: [748, 453993]
+    collection_order: release
+    radarr_add_missing: true
+  Indiana Jones:
+    tmdb_collection: 84
+    collection_order: release
+    radarr_add_missing: true
+  # Everything DC animated is tracked; the films picked by hand are monitored
+  # in Radarr already. New ones arrive unmonitored: enable them in Radarr.
+  DC Animated:
+    tmdb_discover:
+      with_companies: 429|9993
+      with_genres: 16
+      with_runtime.gte: 40
+      sort_by: primary_release_date.asc
+      limit: 500
+    collection_order: release
+    radarr_add_missing: true
+    radarr_monitor: false
+    radarr_search: false
+  # Only what is in the library; nothing is added.
+  LEGO:
+    tmdb_keyword: 210090
+    collection_order: release

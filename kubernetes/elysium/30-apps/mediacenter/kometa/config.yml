@@ -1,0 +1,52 @@
+# Kometa: maintains the franchise collections in Plex and adds what is missing
+# to Radarr/Sonarr. Secrets come from env (KOMETA_<NAME> -> <<name>>).
+# Rule: every title of a franchise is tracked; only the agreed franchises
+# download (per collection: *_monitor / *_search in movies.yml, shows.yml).
+libraries:
+  Movies:
+    collection_files:
+      - file: /config/movies.yml
+  TV Shows:
+    collection_files:
+      - file: /config/shows.yml
+settings:
+  run_order: [collections]
+  cache: true
+  cache_expiration: 60
+  sync_mode: sync
+  default_collection_order: release
+  minimum_items: 1
+  delete_below_minimum: false
+  show_missing: true
+  save_report: false
+  missing_only_released: false
+  only_filter_missing: false
+plex:
+  url: http://plex-lan.mediacenter:32400
+  token: <<plextoken>>
+  timeout: 120
+tmdb:
+  apikey: <<tmdbkey>>
+  language: en
+  cache_expiration: 60
+radarr:
+  url: http://radarr.mediacenter:7878
+  token: <<radarrkey>>
+  add_missing: false
+  add_existing: false
+  root_folder_path: /movies
+  monitor: true
+  availability: released
+  quality_profile: HD - 720p/1080p
+  search: true
+sonarr:
+  url: http://sonarr.mediacenter:8989
+  token: <<sonarrkey>>
+  add_missing: false
+  add_existing: false
+  root_folder_path: /series2
+  monitor: all
+  quality_profile: HD - 720p/1080p
+  series_type: standard
+  season_folder: true
+  search: true

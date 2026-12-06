@@ -12,6 +12,14 @@ resources:
   - prowlarr.yaml
   - plex.yaml
   - seerr.yaml
+  - kometa.yaml
+
+configMapGenerator:
+  - name: kometa
+    files:
+      - kometa/config.yml
+      - kometa/movies.yml
+      - kometa/shows.yml
 
 patches:
   - target: { kind: Deployment }

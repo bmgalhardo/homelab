@@ -1,0 +1,39 @@
+collections:
+  # Marvel Studios Disney+ series (canon). Not MCU: X-Men '97 and Your
+  # Friendly Neighborhood Spider-Man (Marvel Animation, own continuity).
+  MCU:
+    tmdb_discover:
+      with_keywords: 180547
+      with_companies: 420
+      without_genres: 99|10767|10763
+      sort_by: first_air_date.asc
+      limit: 200
+    ignore_ids: [138502, 138503]
+    collection_order: release
+    sonarr_add_missing: true
+  # Marvel Television (ABC, Netflix, Hulu): not MCU canon; library only.
+  Marvel TV:
+    tmdb_discover:
+      with_keywords: 180547
+      without_companies: 420
+      without_genres: 99|10767|10763
+      sort_by: first_air_date.asc
+      limit: 100
+    collection_order: release
+  # Canon series. Star Wars: Visions is left out (non-canon anthology).
+  Star Wars:
+    tmdb_show: [4194, 60554, 79093, 82856, 105971, 115036, 92830, 83867, 203085, 114461, 202998, 251091, 114479, 202879, 288055, 289219]
+    collection_order: release
+    sonarr_add_missing: true
+  # Library only: series are added to Sonarr by hand (track or download).
+  DC Animated:
+    tmdb_discover:
+      with_companies: 429|9993
+      with_genres: 16
+      sort_by: first_air_date.asc
+      limit: 200
+    tmdb_show: [1618, 513]
+    collection_order: release
+  LEGO:
+    tmdb_keyword: 210090
+    collection_order: release

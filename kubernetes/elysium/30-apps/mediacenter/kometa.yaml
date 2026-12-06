@@ -1,0 +1,82 @@
+# Kometa: a nightly job that keeps the Plex franchise collections in sync and
+# adds missing titles to Radarr/Sonarr. Config: kometa/*.yml (configMapGenerator).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kometa-config
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: kometa-secrets
+spec:
+  type: kv-v2
+  mount: kv
+  path: apps/kometa
+  destination:
+    name: kometa-secrets
+    create: true
+  refreshAfter: 30s
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kometa
+spec:
+  schedule: "0 5 * * *"
+  timeZone: Europe/Lisbon
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 7200
+      template:
+        spec:
+          restartPolicy: Never
+          nodeSelector: { homelab/node: hades }   # the PVC is local-path on hades
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+          initContainers:
+          # Kometa writes its cache and logs next to config.yml, so the files
+          # are copied from the ConfigMap into the writable volume.
+          - name: config
+            image: busybox:1.37
+            command: [sh, -c, "cp /defaults/*.yml /config/"]
+            volumeMounts:
+            - { name: defaults, mountPath: /defaults }
+            - { name: config, mountPath: /config }
+          containers:
+          - name: kometa
+            image: kometateam/kometa:v2.5.5
+            imagePullPolicy: IfNotPresent
+            env:
+            - { name: TZ, value: Europe/Lisbon }
+            - { name: KOMETA_RUN, value: "true" }
+            - { name: KOMETA_CONFIG, value: /config/config.yml }
+            - name: KOMETA_PLEXTOKEN
+              valueFrom: { secretKeyRef: { name: kometa-secrets, key: plex_token } }
+            - name: KOMETA_TMDBKEY
+              valueFrom: { secretKeyRef: { name: kometa-secrets, key: tmdb_api_key } }
+            - name: KOMETA_RADARRKEY
+              valueFrom: { secretKeyRef: { name: radarr-secrets, key: api_key } }
+            - name: KOMETA_SONARRKEY
+              valueFrom: { secretKeyRef: { name: sonarr-secrets, key: api_key } }
+            resources:
+              requests: { memory: 256Mi }
+              limits: { memory: 1Gi }
+            volumeMounts:
+            - { name: config, mountPath: /config }
+          volumes:
+          - name: defaults
+            configMap: { name: kometa }
+          - name: config
+            persistentVolumeClaim: { claimName: kometa-config }

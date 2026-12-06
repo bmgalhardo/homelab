@@ -8,7 +8,7 @@ collections:
       without_genres: 99|10767|10763
       sort_by: first_air_date.asc
       limit: 200
-    ignore_ids: [138502, 138503]
+    ignore_ids: [412432, 412427]   # TVDB ids (shows), unlike movies (TMDB)
     collection_order: release
     sonarr_add_missing: true
   # Marvel Television (ABC, Netflix, Hulu): not MCU canon; library only.

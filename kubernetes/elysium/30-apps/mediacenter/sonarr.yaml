@@ -123,6 +123,8 @@ spec:
           name: downloads
         - mountPath: /series
           name: series
+        - mountPath: /series2
+          name: series2
       volumes:
       - name: config
         emptyDir:
@@ -139,3 +141,6 @@ spec:
       - name: series
         persistentVolumeClaim:
           claimName: series
+      - name: series2
+        persistentVolumeClaim:
+          claimName: series2

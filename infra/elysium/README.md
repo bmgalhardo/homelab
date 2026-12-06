@@ -27,21 +27,22 @@ App manifests live in `kubernetes/` (bootstrap + apps).
 
 ### 1. Hades prep (on the Hades PVE host)
 ```sh
-# media disks stay separate (sdc=Series, sdd=Movies, both whole-disk XFS)
+# media disks stay separate, whole-disk XFS, named by disk (XFS labels match):
+# media1 = sdc (Series), media2 = sdd (Movies, Series, Downloads)
 cat >> /etc/fstab <<'EOF'
-UUID=ef8d89b8-2b6f-43ec-ba23-3c9d66af4fb6  /mnt/series  xfs  defaults,nofail  0 2
-UUID=bc54b32b-7d57-4496-bb32-c928f806a21f  /mnt/movies  xfs  defaults,nofail  0 2
+UUID=ef8d89b8-2b6f-43ec-ba23-3c9d66af4fb6  /mnt/media1  xfs  defaults,nofail  0 2
+UUID=bc54b32b-7d57-4496-bb32-c928f806a21f  /mnt/media2  xfs  defaults,nofail  0 2
 EOF
-mkdir -p /mnt/series /mnt/movies && mount -a
-# downloads on sdd (same disk as Movies -> movie imports hardlink)
-mkdir -p /mnt/movies/Downloads
-chown 1000:1000 /mnt/series/Series /mnt/movies/Movies /mnt/movies/Downloads
+mkdir -p /mnt/media1 /mnt/media2 && mount -a
+mkdir -p /mnt/media2/Downloads /mnt/media2/Series
+chown 1000:1000 /mnt/media1/Series /mnt/media2/Movies /mnt/media2/Series /mnt/media2/Downloads
 ```
 PVE Directory Mappings (Datacenter -> Directory Mappings, node=hades):
 ```
-series    -> /mnt/series/Series
-movies    -> /mnt/movies/Movies
-downloads -> /mnt/movies/Downloads
+series    -> /mnt/media1/Series
+series2   -> /mnt/media2/Series
+movies    -> /mnt/media2/Movies
+downloads -> /mnt/media2/Downloads
 photos    -> /odin/photos
 ```
 
@@ -92,7 +93,7 @@ infra/tf.sh elysium apply
 ```
 virtiofs on elysium-hades — telmate can't express it; run on the Hades host:
 ```sh
-for i in 0:series 1:movies 2:downloads 3:photos; do
+for i in 0:series 1:movies 2:downloads 3:series2; do
   qm set 1102 -virtiofs${i%%:*} dirid=${i##*:},cache=auto
 done
 ```
@@ -112,7 +113,7 @@ omnictl talosconfig -c elysium
 
 Test the Hades virtiofs mount before moving on:
 ```sh
-talosctl -n <elysium-hades ip> get volumestatus   # look for series/movies/downloads/photos, Phase=ready
+talosctl -n <elysium-hades ip> get volumestatus   # look for series/series2/movies/downloads, Phase=ready
 talosctl -n <elysium-hades ip> list /var/mnt      # each should actually be listed here
 ```
 If `list /var/mnt` is missing entries despite `volumestatus` saying

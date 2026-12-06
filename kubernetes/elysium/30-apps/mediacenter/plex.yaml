@@ -102,6 +102,8 @@ spec:
           name: transcode
         - mountPath: /series
           name: series
+        - mountPath: /series2
+          name: series2
         - mountPath: /movies
           name: movies
       volumes:
@@ -113,6 +115,9 @@ spec:
       - name: series
         persistentVolumeClaim:
           claimName: series
+      - name: series2
+        persistentVolumeClaim:
+          claimName: series2
       - name: movies
         persistentVolumeClaim:
           claimName: movies

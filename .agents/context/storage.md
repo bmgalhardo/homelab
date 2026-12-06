@@ -6,14 +6,16 @@ Two classes, and the distinction matters for backups:
 
 | class | backing | used for | survives node loss? |
 |-------|---------|----------|---------------------|
-| **virtiofs** (static PVs) | host disks, node-bound: Hades → `elysium-hades`, Apollo → `elysium-apollo` | Hades: `series`, `movies`, `downloads` (mediacenter). Apollo: `immich` | yes — lives on the host |
+| **virtiofs** (static PVs) | host disks, node-bound: Hades → `elysium-hades`, Apollo → `elysium-apollo` | Hades: `series`, `series2`, `movies`, `downloads` (mediacenter). Apollo: `immich` | yes — lives on the host |
 | **local-path** | per-node data disk (`scsi1`), Talos user volume at `/var/mnt/local-path` | every other PVC | **no — treat as volatile** |
 
 - **NFS is retired.** Hades' NFS server was turned off at the rebuild;
   `storageClassName: ""` + `volumeName:` now binds the static virtiofs PVs
   (`kubernetes/elysium/20-infra-wiring/virtiofs-pvs.yaml`).
-- **`series` runs full by design.** Hades `/mnt/series` (`sdc`, XFS) at
-  ~100% is accepted, not actionable — the owner won't act on it.
+- **Media disks are named by disk, not content** (XFS labels match):
+  `/mnt/media1` = `sdc` (Series), `/mnt/media2` = `sdd` (Movies, Series,
+  Downloads). `media1` runs full by design (accepted); new shows go to
+  `series2` (`/mnt/media2/Series`), a second root folder in Sonarr and Plex.
 - **virtiofs is node-bound.** Each share exists only on its host's worker, so
   any pod using it pins there. A pod on Apollo cannot mount them — which is
   why an Apollo local-path PVC cannot be backed up to Hades storage by any

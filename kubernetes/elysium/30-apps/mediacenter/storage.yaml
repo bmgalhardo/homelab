@@ -13,6 +13,18 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  name: series2
+spec:
+  volumeName: series2
+  storageClassName: ""
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 4Ti
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
   name: movies
 spec:
   volumeName: movies

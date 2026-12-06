@@ -254,7 +254,7 @@ Pending, expected. Live since 2026-12-05: `sabnzbd`, `sonarr`, `radarr`,
   are complete and Plex re-fetches the missing artwork.
 - Restore: `plex` and `sabnzbd` have a `restore` init container. When `/config`
   is empty it extracts the newest `plex-*.tar` / `sabnzbd-*.tar` from
-  `downloads/.restore/` (Hades `/mnt/movies/Downloads/.restore/`), which holds
+  `downloads/.restore/` (Hades `/mnt/media2/Downloads/.restore/`), which holds
   copies of the archives in `/odin/backups/{plex,sabnzbd}/`.
 
 ### Parked, not deployed

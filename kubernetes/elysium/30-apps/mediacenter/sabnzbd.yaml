@@ -77,6 +77,12 @@ spec:
           if [ -e $ini ] && ! grep -q '^host_whitelist = .*sabnzbd.bgalhardo.internal' $ini; then
             sed -i 's/^host_whitelist = .*/host_whitelist = sabnzbd.bgalhardo.internal, sabnzbd.mediacenter, sabnzbd/' $ini
           fi
+          # The article cache lives in RAM: keep it well under the memory
+          # limit. A restored ini had cache_limit = 1G, equal to the limit,
+          # and sabnzbd was OOMKilled each time the cache filled.
+          if [ -e $ini ]; then
+            sed -i 's/^cache_limit = .*/cache_limit = 400M/' $ini
+          fi
         volumeMounts:
         - mountPath: /config
           name: config
@@ -102,9 +108,9 @@ spec:
           containerPort: 8080
         resources:
           requests:
-            memory: 256Mi
+            memory: 512Mi
           limits:
-            memory: 1Gi
+            memory: 2Gi
         volumeMounts:
         - mountPath: /config
           name: config

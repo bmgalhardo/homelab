@@ -27,6 +27,7 @@ collections:
     radarr_add_missing: true
   # Everything DC animated is tracked; the films picked by hand are monitored
   # in Radarr already. New ones arrive unmonitored: enable them in Radarr.
+  # The LEGO Batman films are added by id: the discover misses them.
   DC Animated:
     tmdb_discover:
       with_companies: 429|9993
@@ -34,11 +35,8 @@ collections:
       with_runtime.gte: 40
       sort_by: primary_release_date.asc
       limit: 500
+    tmdb_movie: [324849, 177271, 300424, 1796799]
     collection_order: release
     radarr_add_missing: true
     radarr_monitor: false
     radarr_search: false
-  # Only what is in the library; nothing is added.
-  LEGO:
-    tmdb_keyword: 210090
-    collection_order: release

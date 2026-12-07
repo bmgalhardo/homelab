@@ -34,6 +34,3 @@ collections:
       limit: 200
     tmdb_show: [1618, 513]
     collection_order: release
-  LEGO:
-    tmdb_keyword: 210090
-    collection_order: release

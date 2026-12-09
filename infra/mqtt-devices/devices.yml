@@ -156,18 +156,6 @@ devices:
       - *button_2
       - *button_3
       - *button_4
-  - id: shelly_homelab
-    manufacturer: Shelly
-    model: MiniPMG3
-    name: Homelab Monitor
-    origin: native_mqtt
-    state_topic: devices/shelly_homelab/status/pm1:0
-    components:
-      - *voltage
-      - *current
-      - *active_power
-      - *active_energy
-      - *frequency
   # Rack Strip (Shelly Power Strip Gen4, shelly/rack_strip.yaml): one HA device per outlet.
   # Apollo and Hades keep their ids (and so their entity ids and history) from the plugs
   # they had before. No mac_addr: HA would merge devices that share one.

@@ -21,8 +21,8 @@ Then commit; Flux rolls Home Assistant.
 fields) and the scripts it runs. Push it over the local RPC API:
 
 ```sh
-uv run apply_shelly.py shelly/homelab.yaml           # show drift only
-uv run apply_shelly.py shelly/homelab.yaml --apply   # write config, upload + start scripts
+uv run apply_shelly.py shelly/rack_strip.yaml           # show drift only
+uv run apply_shelly.py shelly/rack_strip.yaml --apply   # write config, upload + start scripts
 ```
 
 The device must already be on Wi-Fi. It reboots only when a setting needs it.

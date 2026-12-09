@@ -37,3 +37,9 @@ config:
     initial_state: "on"
     auto_on: true
     auto_on_delay: 10
+  BLE:
+    rpc:
+      enable: false
+# Relays the Govee and BLU sensors to MQTT (was on the Mini PM, now gone).
+scripts:
+  ble2ha: shelly_scripts/ble2ha.js

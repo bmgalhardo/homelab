@@ -51,7 +51,7 @@ components:
     name: Active Energy
     platform: sensor
     device_class: energy
-    state_class: total
+    state_class: total_increasing
     unit_of_measurement: Wh
     icon: mdi:lightning-bolt
     suggested_display_precision: 0
@@ -168,18 +168,20 @@ devices:
       - *active_power
       - *active_energy
       - *frequency
-  - id: shelly_hades
+  # Rack Strip (Shelly Power Strip Gen4, shelly/rack_strip.yaml): one HA device per outlet.
+  # Apollo and Hades keep their ids (and so their entity ids and history) from the plugs
+  # they had before. No mac_addr: HA would merge devices that share one.
+  - id: shelly_udm
     manufacturer: Shelly
-    model: S3PL-30110EU
-    name: Hades Plug
-    mac_addr: 08:92:72:49:4F:98
+    model: S4PL-00416EU
+    name: UDM Outlet
     origin: native_mqtt
-    state_topic: devices/shelly_hades/status/switch:0
+    state_topic: devices/shelly_rack/status/switch:0
     components:
       - name: Outlet
         platform: switch
         device_class: outlet
-        command_topic: devices/shelly_hades/command/switch:0
+        command_topic: devices/shelly_rack/command/switch:0
         payload_on: "on"
         payload_off: "off"
         state_on: "true"
@@ -192,16 +194,101 @@ devices:
       - *frequency
   - id: shelly_apollo
     manufacturer: Shelly
-    model: S3PL-30110EU
+    model: S4PL-00416EU
     name: Apollo Plug
-    mac_addr: 08:92:72:4A:BF:44
     origin: native_mqtt
-    state_topic: devices/shelly_apollo/status/switch:0
+    state_topic: devices/shelly_rack/status/switch:1
     components:
       - name: Outlet
         platform: switch
         device_class: outlet
-        command_topic: devices/shelly_apollo/command/switch:0
+        command_topic: devices/shelly_rack/command/switch:1
+        payload_on: "on"
+        payload_off: "off"
+        state_on: "true"
+        state_off: "false"
+        value_template: "{{ value_json.output | lower }}"
+      - *voltage
+      - *current
+      - *active_power
+      - *active_energy
+      - *frequency
+  - id: shelly_hades
+    manufacturer: Shelly
+    model: S4PL-00416EU
+    name: Hades Plug
+    origin: native_mqtt
+    state_topic: devices/shelly_rack/status/switch:2
+    components:
+      - name: Outlet
+        platform: switch
+        device_class: outlet
+        command_topic: devices/shelly_rack/command/switch:2
+        payload_on: "on"
+        payload_off: "off"
+        state_on: "true"
+        state_off: "false"
+        value_template: "{{ value_json.output | lower }}"
+      - *voltage
+      - *current
+      - *active_power
+      - *active_energy
+      - *frequency
+  - id: shelly_rack_other
+    manufacturer: Shelly
+    model: S4PL-00416EU
+    name: Rack Outlet
+    origin: native_mqtt
+    state_topic: devices/shelly_rack/status/switch:3
+    components:
+      - name: Outlet
+        platform: switch
+        device_class: outlet
+        command_topic: devices/shelly_rack/command/switch:3
+        payload_on: "on"
+        payload_off: "off"
+        state_on: "true"
+        state_off: "false"
+        value_template: "{{ value_json.output | lower }}"
+      - *voltage
+      - *current
+      - *active_power
+      - *active_energy
+      - *frequency
+  # Plug S Gen3s that were on Apollo and Hades (shelly/water_heater.yaml, dishwasher.yaml).
+  # No mac_addr until the old Apollo/Hades Plug devices, which hold those MACs, are gone from HA.
+  - id: shelly_water_heater
+    manufacturer: Shelly
+    model: S3PL-30110EU
+    name: Water Heater Plug
+    origin: native_mqtt
+    state_topic: devices/shelly_water_heater/status/switch:0
+    components:
+      - name: Outlet
+        platform: switch
+        device_class: outlet
+        command_topic: devices/shelly_water_heater/command/switch:0
+        payload_on: "on"
+        payload_off: "off"
+        state_on: "true"
+        state_off: "false"
+        value_template: "{{ value_json.output | lower }}"
+      - *voltage
+      - *current
+      - *active_power
+      - *active_energy
+      - *frequency
+  - id: shelly_dishwasher
+    manufacturer: Shelly
+    model: S3PL-30110EU
+    name: Dishwasher Plug
+    origin: native_mqtt
+    state_topic: devices/shelly_dishwasher/status/switch:0
+    components:
+      - name: Outlet
+        platform: switch
+        device_class: outlet
+        command_topic: devices/shelly_dishwasher/command/switch:0
         payload_on: "on"
         payload_off: "off"
         state_on: "true"

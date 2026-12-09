@@ -1,0 +1,39 @@
+host: 192.168.3.12
+id: shellypstripg4-e8f60a63a0f4
+config:
+  Sys:
+    device:
+      name: Rack Strip
+  Cloud:
+    enable: false
+  Matter:
+    enable: false
+  Mqtt:
+    enable: true
+    server: 192.168.1.202
+    topic_prefix: devices/shelly_rack
+    status_ntf: true
+    rpc_ntf: false
+    enable_rpc: false
+    enable_control: true
+  # UDM: the strip reaches MQTT through it, so "off" is only ever a power cycle.
+  Switch:0:
+    name: UDM
+    initial_state: "on"
+    auto_on: true
+    auto_on_delay: 10
+  # Apollo runs Home Assistant: same reason.
+  Switch:1:
+    name: Apollo
+    initial_state: "on"
+    auto_on: true
+    auto_on_delay: 30
+  Switch:2:
+    name: Hades
+    initial_state: restore_last
+  # Pis, SSD, the rest of the rack: never meant to be off.
+  Switch:3:
+    name: Rack
+    initial_state: "on"
+    auto_on: true
+    auto_on_delay: 10

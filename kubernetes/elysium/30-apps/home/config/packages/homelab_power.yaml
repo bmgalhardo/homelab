@@ -1,5 +1,38 @@
 template:
+  # The Rack Strip meters each outlet: UDM, Apollo, Hades, and the rest of the rack.
   - sensor:
+      - name: Rack Power
+        unique_id: rack_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:server-network
+        availability: >
+          {{ has_value('sensor.udm_outlet_active_power')
+             and has_value('sensor.apollo_plug_active_power')
+             and has_value('sensor.hades_plug_active_power')
+             and has_value('sensor.rack_outlet_active_power') }}
+        state: >
+          {{ (states('sensor.udm_outlet_active_power') | float
+              + states('sensor.apollo_plug_active_power') | float
+              + states('sensor.hades_plug_active_power') | float
+              + states('sensor.rack_outlet_active_power') | float) | round(1) }}
+      - name: Rack Energy
+        unique_id: rack_energy
+        unit_of_measurement: Wh
+        device_class: energy
+        state_class: total_increasing
+        icon: mdi:lightning-bolt
+        availability: >
+          {{ has_value('sensor.udm_outlet_active_energy')
+             and has_value('sensor.apollo_plug_active_energy')
+             and has_value('sensor.hades_plug_active_energy')
+             and has_value('sensor.rack_outlet_active_energy') }}
+        state: >
+          {{ (states('sensor.udm_outlet_active_energy') | float
+              + states('sensor.apollo_plug_active_energy') | float
+              + states('sensor.hades_plug_active_energy') | float
+              + states('sensor.rack_outlet_active_energy') | float) | round(0) }}
       - name: Rack Rest Power
         unique_id: rack_rest_power
         unit_of_measurement: W
@@ -7,13 +40,11 @@ template:
         state_class: measurement
         icon: mdi:router-network
         availability: >
-          {{ has_value('sensor.homelab_monitor_active_power')
-             and has_value('sensor.apollo_plug_active_power')
-             and has_value('sensor.hades_plug_active_power') }}
+          {{ has_value('sensor.udm_outlet_active_power')
+             and has_value('sensor.rack_outlet_active_power') }}
         state: >
-          {{ [states('sensor.homelab_monitor_active_power') | float
-              - states('sensor.apollo_plug_active_power') | float
-              - states('sensor.hades_plug_active_power') | float, 0] | max | round(1) }}
+          {{ (states('sensor.udm_outlet_active_power') | float
+              + states('sensor.rack_outlet_active_power') | float) | round(1) }}
   # Up/down from plug power. Apollo idles ~11-13 W, Hades ~60-65 W; an
   # off host draws ~0. One minute of low power before "down" rides out reboots.
   - binary_sensor:

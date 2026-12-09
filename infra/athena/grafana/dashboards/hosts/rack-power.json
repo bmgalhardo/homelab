@@ -31,13 +31,13 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "### Rack \u2014 top to bottom\nShelly Mini PM on the rack feed; Shelly plugs on Apollo and Hades."
+        "content": "### Rack \u2014 top to bottom\nShelly Power Strip Gen4 on the rack feed, metering each outlet: UDM, Apollo, Hades, rest of the rack."
       }
     },
     {
       "id": 2,
       "type": "stat",
-      "title": "Rack feed (Shelly Mini PM)",
+      "title": "Rack total (Rack Strip)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -54,8 +54,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(hass_sensor_power_w{friendly_name=\"Homelab Monitor Active Power\"})",
-          "legendFormat": "Rack feed (Shelly Mini PM)",
+          "expr": "sum(hass_sensor_power_w{friendly_name=\"Rack Power\"})",
+          "legendFormat": "Rack total (Rack Strip)",
           "refId": "A"
         }
       ],
@@ -106,7 +106,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "clamp_min(sum(hass_sensor_power_w{friendly_name=\"Homelab Monitor Active Power\"}) - (sum(hass_sensor_power_w{friendly_name=\"Apollo Plug Active Power\"}) or vector(0)) - (sum(hass_sensor_power_w{friendly_name=\"Hades Plug Active Power\"}) or vector(0)), 0)",
+          "expr": "sum(hass_sensor_power_w{friendly_name=\"Rack Rest Power\"})",
           "legendFormat": "UDM Pro \u00b7 patch \u00b7 Pi rack (Hermes, Athena)",
           "refId": "A"
         }
@@ -281,7 +281,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "clamp_min(sum(hass_sensor_power_w{friendly_name=\"Homelab Monitor Active Power\"}) - (sum(hass_sensor_power_w{friendly_name=\"Apollo Plug Active Power\"}) or vector(0)) - (sum(hass_sensor_power_w{friendly_name=\"Hades Plug Active Power\"}) or vector(0)), 0)",
+          "expr": "sum(hass_sensor_power_w{friendly_name=\"Rack Rest Power\"})",
           "legendFormat": "Network & Pis",
           "refId": "C"
         },
@@ -290,7 +290,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(hass_sensor_power_w{friendly_name=\"Homelab Monitor Active Power\"})",
+          "expr": "sum(hass_sensor_power_w{friendly_name=\"Rack Power\"})",
           "legendFormat": "Rack total",
           "refId": "D"
         }
@@ -458,7 +458,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(hass_sensor_energy_wh{friendly_name=\"Homelab Monitor Active Energy\"}[1d])) / 1000",
+          "expr": "sum(increase(hass_sensor_energy_wh{friendly_name=\"Rack Energy\"}[1d])) / 1000",
           "legendFormat": "Rack total",
           "refId": "C",
           "interval": "1d"
@@ -586,7 +586,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(hass_sensor_energy_wh{friendly_name=\"Homelab Monitor Active Energy\"}[$__range])) / 1000",
+          "expr": "sum(increase(hass_sensor_energy_wh{friendly_name=\"Rack Energy\"}[$__range])) / 1000",
           "legendFormat": "Rack energy in range",
           "refId": "A"
         }
@@ -742,7 +742,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "hass_switch_state{entity=~\"switch.(apollo|hades)_plug_outlet\"}",
+          "expr": "hass_switch_state{entity=~\"switch.(udm|rack)_outlet_outlet|switch.(apollo|hades)_plug_outlet\"}",
           "legendFormat": "{{friendly_name}}",
           "refId": "A"
         }
@@ -807,7 +807,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "hass_sensor_voltage_v{friendly_name=~\"(Homelab Monitor|Apollo Plug|Hades Plug) Voltage\"}",
+          "expr": "hass_sensor_voltage_v{friendly_name=~\"(UDM Outlet|Apollo Plug|Hades Plug|Rack Outlet) Voltage\"}",
           "legendFormat": "{{friendly_name}}",
           "refId": "A"
         }
@@ -855,7 +855,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "hass_sensor_frequency_hz{friendly_name=\"Homelab Monitor Frequency\"}",
+          "expr": "hass_sensor_frequency_hz{friendly_name=\"UDM Outlet Frequency\"}",
           "legendFormat": "{{friendly_name}}",
           "refId": "A"
         }

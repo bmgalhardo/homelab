@@ -16,7 +16,7 @@ views:
               columns: full
             elements:
               - type: state-label
-                entity: sensor.homelab_monitor_active_power
+                entity: sensor.rack_power
                 prefix: "Rack "
                 style: { left: 58%, top: 4.5%, color: "#f2b134", font-size: 17px, font-weight: 600 }
               - type: state-label
@@ -47,7 +47,7 @@ views:
           - type: heading
             heading: Now
           - type: tile
-            entity: sensor.homelab_monitor_active_power
+            entity: sensor.rack_power
             name: Rack total
             icon: mdi:server-network
             color: amber
@@ -67,7 +67,7 @@ views:
             name: Network & Pis
             color: teal
           - type: tile
-            entity: sensor.homelab_monitor_voltage
+            entity: sensor.udm_outlet_voltage
             name: Voltage
             color: grey
           - type: tile
@@ -91,7 +91,7 @@ views:
             hours_to_show: 24
             grid_options: { columns: full }
             entities:
-              - entity: sensor.homelab_monitor_active_power
+              - entity: sensor.rack_power
                 name: Rack total
               - entity: sensor.apollo_plug_active_power
                 name: Apollo
@@ -111,5 +111,5 @@ views:
                 name: Apollo
               - entity: sensor.hades_plug_active_energy
                 name: Hades
-              - entity: sensor.homelab_monitor_active_energy
+              - entity: sensor.rack_energy
                 name: Rack total

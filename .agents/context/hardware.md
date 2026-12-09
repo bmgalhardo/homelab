@@ -11,16 +11,22 @@
 | — | Hermes | Pi 1 B+ (ARMv6) | DNS/LB (Alpine) | 5W | No |
 | — | Athena | Pi 4 (4GB, arm64) + 120GB SSD | Monitoring: logging/metrics + argus agent | 5W | Yes |
 | 1U | Shelf | — | Mini PC mount | — | — |
-| — | Apollo | Beelink S12 Pro | Proxmox + K8s | ~12W (plug) | Yes |
+| — | Apollo | Beelink S12 Pro | Proxmox + K8s | ~12-20W (strip) | Yes |
 | 1U | Brush Panel | — | Cable mgmt | — | — |
-| 4U | Hades | Ryzen 5 PC + 750Ti GPU | Proxmox + NAS | ~32W on (plug) | No |
+| 4U | Hades | Ryzen 5 PC + 750Ti GPU | Proxmox + NAS | ~65W idle (strip) | No |
 | 2U | Cover | — | Aesthetics | — | — |
 
-**Power metering (2026-11):** Shelly Mini PM G3 on the rack feed (`Homelab
-Monitor`; baseline 58W with Hades off, i.e. UDM + SSD + Pis ≈ 45W), Shelly Plug G3 on Apollo and on Hades.
-Native MQTT → HA (`infra/mqtt-devices/`) → athena Prometheus via HA's
-`/api/prometheus`. Dashboards: HA `Homelab` (`config/dashboards/homelab.yaml`),
-Grafana `hosts/Rack power`. "Network & Pis" = feed − Apollo − Hades.
+**Power metering (2026-12):** a Shelly Power Strip Gen4 (`Rack Strip`,
+`infra/mqtt-devices/shelly/rack_strip.yaml`) feeds the rack and meters each
+outlet, counted from the cable end: 0 UDM, 1 Apollo, 2 Hades, 3 the common
+strip (Pis, SSD; for now also the office desk). Outlets 0, 1 and 3 turn back on
+by themselves (`auto_on`), so the network and Home Assistant can't be left off.
+The strip also runs `ble2ha.js`. Native MQTT → HA (`infra/mqtt-devices/`) →
+athena Prometheus via HA's `/api/prometheus`. HA sums the outlets into
+`sensor.rack_power`, `rack_energy` and `rack_rest_power` (UDM + outlet 3).
+Dashboards: HA `Homelab` (`config/dashboards/homelab.yaml`), Grafana
+`hosts/Rack power`. The Mini PM and the two Plug S Gen3s that metered the rack
+before are gone from it (one plug is on the water heater).
 
 ## Compute Nodes
 

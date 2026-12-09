@@ -203,7 +203,7 @@ read-only identity for assistants. See AGENTS.md.
   `hades:/odin/backups/home-assistant/` is done.
 - `mosquitto` — LoadBalancer **192.168.1.202** (fixed), persistence
   on PVC `mosquitto-data`. Clients outside the cluster: the Shellys (native
-  MQTT, plus the `ble2ha.js` script on the Mini PM relaying Govee/BLU
+  MQTT, plus the `ble2ha.js` script on the Rack Strip relaying Govee/BLU
   sensors). Shelly settings + scripts are in git (`infra/mqtt-devices/shelly/`,
   pushed with `apply_shelly.py`).
 - Config: `configuration.yaml` and `packages/` come from git

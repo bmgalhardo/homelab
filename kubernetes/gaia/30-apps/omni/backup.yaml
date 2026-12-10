@@ -63,7 +63,8 @@ data:
     if ! echo pwd | sftp_ >/dev/null 2>&1; then echo "hades unreachable, skipped"; exit 0; fi
     for d in daily weekly monthly; do
       [ -d /backups/$d ] || continue
-      remote=$(printf -- '-mkdir %s\nls -1 %s\n' "$d" "$d" | sftp_ | grep -v '^sftp>' | sed 's#.*/##' | sort || true)
+      printf -- '-mkdir %s\n' "$d" | sftp_ >/dev/null 2>&1 || true  # sftp has no mkdir -p; quiet once it exists
+      remote=$(printf -- 'ls -1 %s\n' "$d" | sftp_ | grep -v '^sftp>' | sed 's#.*/##' | sort || true)
       local_=$(ls -1 /backups/$d | grep -v '\.partial$' | sort || true)
       batch=""
       for f in $local_; do

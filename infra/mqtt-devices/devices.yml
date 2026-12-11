@@ -287,3 +287,82 @@ devices:
       - *active_power
       - *active_energy
       - *frequency
+  # Energy Meter (Shelly Pro EM-50, shelly/energy_meter.yaml): one HA device per CT.
+  - id: shelly_em_main
+    manufacturer: Shelly
+    model: SPEM-002CEBEU50
+    name: Mains Meter
+    origin: native_mqtt
+    state_topic: devices/shelly_em/status/em1:0
+    components:
+      - *voltage
+      - *current
+      - name: Active Power
+        platform: sensor
+        device_class: power
+        unit_of_measurement: W
+        icon: mdi:flash
+        suggested_display_precision: 0
+        value_template: "{{ value_json.act_power }}"
+      - name: Apparent Power
+        platform: sensor
+        device_class: apparent_power
+        unit_of_measurement: VA
+        suggested_display_precision: 0
+        value_template: "{{ value_json.aprt_power }}"
+        entity_category: diagnostic
+      - name: Power Factor
+        platform: sensor
+        device_class: power_factor
+        suggested_display_precision: 2
+        value_template: "{{ value_json.pf }}"
+        entity_category: diagnostic
+      - *frequency
+      - name: Energy
+        platform: sensor
+        device_class: energy
+        state_class: total_increasing
+        unit_of_measurement: Wh
+        icon: mdi:lightning-bolt
+        suggested_display_precision: 0
+        state_topic: devices/shelly_em/status/em1data:0
+        value_template: "{{ value_json.total_act_energy }}"
+  - id: shelly_em_oven
+    manufacturer: Shelly
+    model: SPEM-002CEBEU50
+    name: Oven Meter
+    origin: native_mqtt
+    state_topic: devices/shelly_em/status/em1:1
+    components:
+      - *voltage
+      - *current
+      - name: Active Power
+        platform: sensor
+        device_class: power
+        unit_of_measurement: W
+        icon: mdi:flash
+        suggested_display_precision: 0
+        value_template: "{{ value_json.act_power }}"
+      - name: Apparent Power
+        platform: sensor
+        device_class: apparent_power
+        unit_of_measurement: VA
+        suggested_display_precision: 0
+        value_template: "{{ value_json.aprt_power }}"
+        entity_category: diagnostic
+      - name: Power Factor
+        platform: sensor
+        device_class: power_factor
+        suggested_display_precision: 2
+        value_template: "{{ value_json.pf }}"
+        entity_category: diagnostic
+      - *frequency
+      - name: Energy
+        platform: sensor
+        device_class: energy
+        state_class: total_increasing
+        unit_of_measurement: Wh
+        icon: mdi:lightning-bolt
+        suggested_display_precision: 0
+        state_topic: devices/shelly_em/status/em1data:1
+        value_template: "{{ value_json.total_act_energy }}"

@@ -24,6 +24,15 @@ configMapGenerator:
       - config/www/rack.svg
 
 patches:
+  # Cutover homelab -> home: Flux must never delete these (PVCs, namespace).
+  - target: { name: ".*" }
+    patch: |
+      apiVersion: v1
+      kind: _
+      metadata:
+        name: _
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
   - target: { kind: Deployment }
     patch: |
       - op: add

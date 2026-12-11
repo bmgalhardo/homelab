@@ -17,10 +17,10 @@ template:
         unit_of_measurement: EUR/kWh
         device_class: monetary
         icon: mdi:cash
-        availability: "{{ has_value('sensor.mains_energy_month') }}"
+        availability: "{{ has_value('sensor.mains_energy_this_month') }}"
         # Marginal price of the next kWh, from this month's use so far (Wh).
         state: >
-          {% set used = states('sensor.mains_energy_month') | float %}
+          {% set used = states('sensor.mains_energy_this_month') | float %}
           {% set base = 0.1599 %}
           {% if used < 15000 %} 0
           {% elif used < 215000 %} {{ (base * 1.06) | round(6) }}

@@ -195,26 +195,19 @@ No Actions runner yet.
 `automation/claude` ServiceAccount + `claude-readonly` ClusterRole, the scoped
 read-only identity for assistants. See AGENTS.md.
 
-### home — migrating (2026-10-18)
-`kubernetes/elysium/30-apps/home/`, pinned to Apollo.
-- `homeassistant` — `home.bgalhardo.internal` on the `internal` Gateway (LAN/VPN). `/config`
-  on local-path PVC `homeassistant-config`; recorder history on gaia's
-  Postgres (`homeassistant` DB). Ships at `replicas: 0` until the restore from
-  `hades:/odin/backups/home-assistant/` is done.
-- `mosquitto` — LoadBalancer **192.168.1.202** (fixed), persistence
-  on PVC `mosquitto-data`. Clients outside the cluster: the Shellys (native
-  MQTT, plus the `ble2ha.js` script on the Rack Strip relaying Govee/BLU
-  sensors). Shelly settings + scripts are in git (`infra/mqtt-devices/shelly/`,
-  pushed with `apply_shelly.py`).
-- Config: `configuration.yaml` and `packages/` come from git
-  (`kubernetes/elysium/30-apps/home/config/`, ConfigMaps — a change rolls the pod).
-  Integrations, dashboards, registries stay UI-managed in `.storage` on the PVC.
-  Recorder: `db_url` in `configuration.yaml` has no password; libpq takes it
-  from `PGPASSWORD` (Vault `kv/apps/homeassistant` → `db_password`) and
-  `PGSSLMODE=verify-full` / `PGSSLROOTCERT` (CA from `kv/infra/root-ca`).
-- MQTT device entities are YAML (`packages/mqtt_devices.yaml`), generated from
-  `infra/mqtt-devices/devices.yml` — not MQTT discovery, nothing retained on
-  the broker. Replaces hass-mqtt-device-healthcheck (2026-10-19).
+### home — Home Assistant + Mosquitto (manifests in the private `home` repo)
+Deployed by Flux Kustomization `40-home` from the `home` repo on Forgejo
+(`homeassistant/`; source `home`, read-only deploy key from Vault
+`kv/apps/flux-home` via `20-infra-wiring/flux-home-source.yaml`). The Shelly
+configs and the MQTT device list live there too (`devices/`). Infra facts stay here:
+- `homeassistant` — `home.bgalhardo.internal` on the `internal` Gateway (LAN/VPN),
+  pinned to Apollo. `/config` on local-path PVC `homeassistant-config`; recorder
+  history on gaia's Postgres (`homeassistant` DB; password Vault
+  `kv/apps/homeassistant` → `db_password`, TLS verify-full). Backups: see storage.md.
+- `mosquitto` — LoadBalancer **192.168.1.202** (fixed), PVC `mosquitto-data`.
+  Clients outside the cluster: the Shellys.
+- Depends on Forgejo: after a cluster rebuild, restore Forgejo before `40-home`
+  can deploy. Forgejo down → Flux keeps the last applied state.
 
 Not migrated from hal9000 (manifests only in git history, `17e511d^:kubernetes/home/`):
 ps5-mqtt, hass-mqtt-device-healthcheck, esphome, node-red, whisper/piper/

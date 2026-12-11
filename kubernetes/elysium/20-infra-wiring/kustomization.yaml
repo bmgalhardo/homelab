@@ -11,4 +11,5 @@ resources:
   - issuer-letsencrypt.yaml # + cloudflare-letsencrypt VaultStaticSecret
   - gateway-internal.yaml           # internal Gateway (gatewayClassName: nginx)
   - external-dns.yaml       # + cloudflare token VaultStaticSecret
+  - flux-home-source.yaml   # deploy key for the private home repo (Flux source)
 

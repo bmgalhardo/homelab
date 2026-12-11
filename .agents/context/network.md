@@ -59,7 +59,7 @@
 
 - **VLAN 1 (default):** Primary network — all homelab services
 - **VLAN 2 (guest):** Guest wifi (not used for homelab)
-- **VLAN 3 (iot):** IoT devices, 192.168.3.0/24 — the Wi-Fi Shellys (`infra/mqtt-devices/shelly/`); they reach MQTT at .1.202
+- **VLAN 3 (iot):** IoT devices, 192.168.3.0/24 — the Wi-Fi Shellys (configs in the `home` repo, `devices/shelly/`); they reach MQTT at .1.202
 
 ## Topology
 

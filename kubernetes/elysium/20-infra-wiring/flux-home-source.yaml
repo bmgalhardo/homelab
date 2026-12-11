@@ -1,0 +1,17 @@
+# Read-only deploy key for the private `home` repo on Forgejo (Flux source
+# `home`, kubernetes/flux/clusters/elysium/40-home.yaml). Vault kv/apps/flux-home:
+# identity, identity.pub, known_hosts (Forgejo's SSH host key under its
+# in-cluster name).
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: home-repo
+  namespace: flux-system
+spec:
+  type: kv-v2
+  mount: kv
+  path: apps/flux-home
+  destination:
+    name: home-repo
+    create: true
+  refreshAfter: 1h

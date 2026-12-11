@@ -76,6 +76,7 @@ shows the volume's state.
 | `odin/photos` | sanoid snapshots 7d/4w/6m | sanoid.timer |
 | Forgejo (elysium) | CronJob `forgejo-dump`: `forgejo dump` to `backups/` at the PVC root, outside the dumped tree (keeps 3 days) | 03:30 |
 | Forgejo → Hades | CronJob `forgejo-upload`: SFTP mirror to `/odin/k8s-backups/elysium-forgejo/dumps` | hourly :50 |
+| Home Assistant (elysium) | HA's own backups, encrypted (key: Vault `kv/apps/homeassistant` → `backup_encryption_key`), `/config` without the DB (recorder is on gaia Postgres); to PVC `homeassistant-config` (`backups/`) and via the `sftp_storage` agent to `/odin/k8s-backups/homeassistant` (user `homeassistant`, key in Vault `backup_ssh_key`). Keeps 7; a run while Hades is off fails for that copy | daily 04:15 Europe/Lisbon |
 
 **Hades SFTP drop** (`infra/olympus/hosts/README.md`): ZFS `odin/k8s-backups`
 (200G quota), one chrooted SFTP-only user per client. Clients: `gaia-postgres`,

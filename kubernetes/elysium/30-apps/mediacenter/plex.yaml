@@ -50,7 +50,16 @@ spec:
         - -c
         - |
           set -e
-          if [ -e /config/Library ]; then exit 0; fi
+          p="/config/Library/Application Support/Plex Media Server/Preferences.xml"
+          if [ -e /config/Library ]; then
+            if tail -c 16 "$p" 2>/dev/null | grep -q '/>'; then
+              cp -p "$p" "$p.tmp" && sync && mv "$p.tmp" "$p.good"
+            elif [ -s "$p.good" ]; then
+              echo "Preferences.xml empty or truncated: restoring the last good copy"
+              cp -p "$p.good" "$p.tmp" && sync && mv "$p.tmp" "$p"
+            fi
+            exit 0
+          fi
           tar=$(ls /restore/plex-*.tar 2>/dev/null | tail -1)
           if [ -z "$tar" ]; then exit 0; fi
           echo "restoring $tar"

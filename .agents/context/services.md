@@ -257,6 +257,10 @@ Pending, expected. Live since 2026-12-05: `sabnzbd`, `sonarr`, `radarr`,
   is empty it extracts the newest `plex-*.tar` / `sabnzbd-*.tar` from
   `downloads/.restore/` (Hades `/mnt/media2/Downloads/.restore/`), which holds
   copies of the archives in `/odin/backups/{plex,sabnzbd}/`.
+  On every other start, Plex's init container copies a complete
+  `Preferences.xml` to `Preferences.xml.good`. When `Preferences.xml` is empty
+  or cut short, it puts `.good` back instead. Plex also keeps every setting in
+  `Preferences.json`, the source to rebuild the XML by hand.
 
 ### Parked, not deployed
 `kubernetes/elysium/30-apps/_parked/`: `gaming`.

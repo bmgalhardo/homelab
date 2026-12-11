@@ -16,15 +16,15 @@
 | 4U | Hades | Ryzen 5 PC + 750Ti GPU | Proxmox + NAS | ~65W idle (strip) | No |
 | 2U | Cover | — | Aesthetics | — | — |
 
-**Power metering (2026-12):** a Shelly Power Strip Gen4 (`Rack Strip`,
-`infra/mqtt-devices/shelly/rack_strip.yaml`) feeds the rack and meters each
+**Power metering (2026-12):** a Shelly Power Strip Gen4 (`Rack Strip`, config in
+the private `home` repo, `devices/shelly/rack_strip.yaml`) feeds the rack and meters each
 outlet, counted from the cable end: 0 UDM, 1 Apollo, 2 Hades, 3 the common
 strip (Pis, SSD; for now also the office desk). Outlets 0, 1 and 3 turn back on
 by themselves (`auto_on`), so the network and Home Assistant can't be left off.
-The strip also runs `ble2ha.js`. Native MQTT → HA (`infra/mqtt-devices/`) →
+The strip also runs `ble2ha.js`. Native MQTT → HA (device list in `home`, `devices/`) →
 athena Prometheus via HA's `/api/prometheus`. HA sums the outlets into
 `sensor.rack_power`, `rack_energy` and `rack_rest_power` (UDM + outlet 3).
-Dashboards: HA `Homelab` (`config/dashboards/homelab.yaml`), Grafana
+Dashboards: HA `Homelab` (`home` repo, `homeassistant/config/dashboards/homelab.yaml`), Grafana
 `hosts/Rack power`. The Mini PM and the two Plug S Gen3s that metered the rack
 before are gone from it (one plug is on the water heater).
 

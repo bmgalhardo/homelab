@@ -98,7 +98,7 @@ spec:
         env:
         - name: IMMICH_WORKERS_EXCLUDE
           value: microservices
-        - name: IMMICH_MACHINE_LEARNING_URL
+        - name: IMMICH_CONFIG_MACHINE_LEARNING_URLS
           value: http://immich-ml:3003
         - name: REDIS_HOSTNAME
           value: redis.system
@@ -121,7 +121,7 @@ spec:
           value: "true"
         - name: NODE_EXTRA_CA_CERTS
           value: /certs/ca.crt
-        image: ghcr.io/immich-app/immich-server:v3.3.5
+        image: ghcr.io/immich-app/immich-server:v4.0.0
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
@@ -155,6 +155,8 @@ spec:
           subPath: archive_public
         - mountPath: /certs
           name: ca
+        - mountPath: /cache
+          name: cache
         resources:
           requests:
             memory: "512Mi"
@@ -166,6 +168,9 @@ spec:
       - name: data
         persistentVolumeClaim:
           claimName: library
+      - name: cache
+        emptyDir:
+          sizeLimit: 2Gi
       - name: ca
         secret:
           secretName: immich-ca
@@ -195,7 +200,7 @@ spec:
         env:
         - name: IMMICH_WORKERS_INCLUDE
           value: microservices
-        - name: IMMICH_MACHINE_LEARNING_URL
+        - name: IMMICH_CONFIG_MACHINE_LEARNING_URLS
           value: http://immich-ml:3003
         - name: REDIS_HOSTNAME
           value: redis.system
@@ -218,7 +223,7 @@ spec:
           value: "true"
         - name: NODE_EXTRA_CA_CERTS
           value: /certs/ca.crt
-        image: ghcr.io/immich-app/immich-server:v3.3.5
+        image: ghcr.io/immich-app/immich-server:v4.0.0
         imagePullPolicy: IfNotPresent
         volumeMounts:
         - mountPath: /data
@@ -235,6 +240,8 @@ spec:
           subPath: archive_public
         - mountPath: /certs
           name: ca
+        - mountPath: /cache
+          name: cache
         resources:
           requests:
             memory: "768Mi"
@@ -246,6 +253,9 @@ spec:
       - name: data
         persistentVolumeClaim:
           claimName: library
+      - name: cache
+        emptyDir:
+          sizeLimit: 2Gi
       - name: ca
         secret:
           secretName: immich-ca
@@ -283,7 +293,7 @@ spec:
     spec:
       containers:
       - name: immich-ml
-        image: ghcr.io/immich-app/immich-machine-learning:v3.3.5
+        image: ghcr.io/immich-app/immich-machine-learning:v4.0.0
         imagePullPolicy: IfNotPresent
         volumeMounts:
         - mountPath: /cache

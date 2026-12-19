@@ -195,7 +195,7 @@ No Actions runner yet.
 `automation/claude` ServiceAccount + `claude-readonly` ClusterRole, the scoped
 read-only identity for assistants. See AGENTS.md.
 
-### home — Home Assistant + Mosquitto (manifests in the private `home` repo)
+### home — private deployments (manifests in the private `home` repo)
 Deployed by Flux Kustomization `40-home` from the `home` repo on Forgejo
 (`homeassistant/`; source `home`, read-only deploy key from Vault
 `kv/apps/flux-home` via `20-infra-wiring/flux-home-source.yaml`). The Shelly

@@ -44,9 +44,20 @@ Network: `192.168.1.0/24`
 - `argus.md` — Centralized logging + daily report agent (design & progress)
 - `ai-poc.md` — GPU node + MLOps POC (what the 750 Ti can run, build order)
 
+### Public homelab, private home
+
+This repo is public: the platform and how it runs. The private `home` repo
+(Forgejo) holds everything personal that runs on it.
+- Here: hosts, clusters, networking, storage, secrets wiring, shared services
+  and the apps' platform side (namespaces, deployments, Vault paths).
+- In `home`: the house, Home Assistant, the Shellys, and personal config such as
+  Kometa's collection rules. Flux deploys it from `home` (`40-home*` in
+  `kubernetes/flux/clusters/elysium/40-home.yaml`).
+- A new deployment that is personal goes in `home`; this repo adds only the
+  Flux Kustomization and the infra it needs.
+
 ### Public context vs private plans
 
-This repo is public.
 - `.agents/context/` (L1) is a neutral description of how the homelab is built
   and run: what exists, where, how to operate it. It names no open weakness,
   gap, incident, security finding or "not yet".

@@ -202,6 +202,20 @@ spec:
         type: PathPrefix
         value: /
 ---
+# The gateway's 1 MB default is too small for requests that carry images or a long context.
+apiVersion: gateway.nginx.org/v1alpha1
+kind: ClientSettingsPolicy
+metadata:
+  name: litellm-client-settings
+  namespace: ai
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: litellm
+  body:
+    maxSize: 32m
+---
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret
 metadata:
